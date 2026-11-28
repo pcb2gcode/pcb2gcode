@@ -6,6 +6,10 @@ It also includes an Autoleveller, useful for the automatic dynamic calibration o
 
 It includes native **Model Context Protocol (MCP)** server capability (`--mcp`), allowing AI assistants like Claude Desktop, Cursor, and Antigravity to directly execute PCB isolation and routing.
 
+For a graphical interface, [pcb2gcodeGUI](https://github.com/pcb2gcode/pcb2gcodeGUI) is the official GUI for pcb2gcode. It lets you pick Gerber and Excellon files, configure milling, drilling, and cutting options, preview toolpaths live, save `millproject` configuration files, and generate G-code.
+
+If you find this project useful, consider [donating money to charity](https://payments.wikimedia.org/index.php?title=Special:PaypalExpressGateway&appeal=JimmyQuote&ffname=paypal_ec&recurring=&currency=USD&amount=0&payment_method=paypal&uselang=en&utm_medium=Waystogive&utm_campaign=C11_Waystogive&utm_source=Waystogive).
+
 ## Documentation
 
 The [pcb2gcode wiki](https://github.com/pcb2gcode/pcb2gcode/wiki) explains the options, with pictures and sample configurations:
@@ -155,10 +159,6 @@ Copy the contents of the generated `mcp-config.json` file into your MCP client c
 * Problems don't hide each other. An option whose value can't be read is left out, and unless a run goes on without it, the rules about it are skipped, so its problem isn't repeated as "Missing --zsafe". Like a run, an option given twice keeps its first value. A configuration file with a bad line still provides its other lines, unless `--ignore-warnings` leaves the whole file out like a run does. Only a command line that can't be parsed at all, like `--zsafe` without a value, stops the checks.
 * Like a run, it reads `millproject` from the working directory unless `--noconfigfile` is given. A GUI passes `--noconfigfile` and the options that it would run with.
 * It doesn't open input files or `--output-dir`, so a run can still fail because one of them is missing or broken.
-
-pcb2gcodeGUI, the official GUI for pcb2gcode, is available [here](https://github.com/pcb2gcode/pcb2gcodeGUI).
-
-If you find this project useful, consider [donating money to charity](https://payments.wikimedia.org/index.php?title=Special:PaypalExpressGateway&appeal=JimmyQuote&ffname=paypal_ec&recurring=&currency=USD&amount=0&payment_method=paypal&uselang=en&utm_medium=Waystogive&utm_campaign=C11_Waystogive&utm_source=Waystogive).
 
 ## Quick Installation
 This development version of pcb2gcode does not get into repositories of distros. If you want to test this version, you will have to go to the section below (installation from GIT).
