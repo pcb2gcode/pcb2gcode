@@ -758,11 +758,11 @@ string dump_catalog(const OptionCatalog& catalog) {
   dump["format_version"] = FORMAT_VERSION;
   dump["program"] = PACKAGE_NAME;
   dump["version"] = PCB2GCODE_PROJECT_VERSION;
-#ifdef GIT_VERSION
-  dump["git_commit"] = GIT_VERSION;
-#else
-  dump["git_commit"] = nullptr;
-#endif
+  if (const char* git_version = pcb2gcode_git_version()) {
+    dump["git_commit"] = git_version;
+  } else {
+    dump["git_commit"] = nullptr;
+  }
   dump["types"] = types_json();
   json conditions = json::object();
   for (const auto& condition : catalog.conditions) {

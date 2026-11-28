@@ -172,6 +172,7 @@ set(PCB2GCODE_MAIN_SOURCES
     eulerian_paths.cpp
     geos_helpers.cpp
     gerberimporter.cpp
+    git_version.cpp
     layer.cpp
     main.cpp
     mcp_server.cpp
@@ -212,11 +213,6 @@ function(pcb2gcode_apply_common target_name)
   target_compile_definitions(
     "${target_name}"
     PRIVATE "GERBV_VERSION=\"${PCB2GCODE_GERBV_VERSION}\"")
-  if(PCB2GCODE_GIT_VERSION)
-    target_compile_definitions(
-      "${target_name}"
-      PRIVATE "GIT_VERSION=\"${PCB2GCODE_GIT_VERSION}\"")
-  endif()
   if(PCB2GCODE_HAS_GEOS)
     target_compile_options("${target_name}" PRIVATE ${PCB2GCODE_GEOS_CFLAGS_LIST})
     target_link_options("${target_name}" PRIVATE ${PCB2GCODE_GEOS_LDFLAGS_LIST})
@@ -227,6 +223,14 @@ function(pcb2gcode_apply_common target_name)
               "GEOS_VERSION=\"${PCB2GCODE_GEOS_VERSION}\"")
   endif()
 endfunction()
+
+# Scope GIT_VERSION to a single tiny translation unit so a new commit hash
+# does not change the compiler command line (and bust ccache) for every file.
+if(PCB2GCODE_GIT_VERSION)
+  set_source_files_properties(
+    "${PCB2GCODE_SRC_DIR}/git_version.cpp"
+    PROPERTIES COMPILE_DEFINITIONS "GIT_VERSION=\"${PCB2GCODE_GIT_VERSION}\"")
+endif()
 
 # Shared object library so pcb2gcode and tests use the same compiled objects
 set(PCB2GCODE_CORE_SOURCES ${PCB2GCODE_MAIN_SOURCES})

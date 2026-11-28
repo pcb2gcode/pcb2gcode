@@ -15,4 +15,8 @@
 #define VERSION "unknown"
 #endif
 
+// Returns the git commit string (e.g. from `git describe`) or nullptr if
+// built without git version metadata.
+const char* pcb2gcode_git_version();
+
 #endif // PCB2GCODE_VERSION_HPP
