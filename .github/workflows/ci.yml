@@ -499,7 +499,10 @@ jobs:
         name: lcov-${{ steps.sanitize-key.outputs.key }}
         path: build/lcov.info
     - name: Prepare build for upload for Ubuntu
-      if: matrix.os_family != 'windows'
+      if: >-
+        matrix.os_family != 'windows'
+        && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        && github.ref == 'refs/heads/master'
       run: |
         mkdir -p pcb2gcode-${PCB2GCODE_VERSION}/.libs
         cp ./build/pcb2gcode pcb2gcode-${PCB2GCODE_VERSION}/
@@ -587,7 +590,10 @@ jobs:
       env:
         GEOS: ${{ matrix.geos }}
     - name: Upload build for Ubuntu
-      if: matrix.os_family != 'windows'
+      if: >-
+        matrix.os_family != 'windows'
+        && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        && github.ref == 'refs/heads/master'
       uses: actions/upload-artifact@v7
       with:
         name: pcb2gcode-${{ steps.sanitize-key.outputs.key }}-${{ env.PCB2GCODE_VERSION }}
