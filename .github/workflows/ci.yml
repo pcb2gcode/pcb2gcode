@@ -36,7 +36,38 @@ on:
         default: false
 
 jobs:
+  changes:
+    # Only needed on pull requests so docs-only PRs can skip the build matrix
+    # while push, schedule, and workflow_dispatch runs proceed immediately.
+    if: github.event_name == 'pull_request'
+    name: Check changed files
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - name: Check for non-documentation changes
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          predicate-quantifier: some-with-excludes
+          filters: |
+            code:
+              - '**'
+              - '!*.md'
+              - '!docs/**'
+              - '!AUTHORS'
+              - '!COPYING'
+              - '!_config.yml'
+              - '!.github/ISSUE_TEMPLATE/**'
+
   build-and-test:
+    needs: [changes]
+    if: >-
+      !cancelled()
+      && (github.event_name != 'pull_request' || (needs.changes.result == 'success' && needs.changes.outputs.code == 'true'))
     name: ${{ matrix.os }}_${{ matrix.boost }}_${{ matrix.compiler }}_${{ matrix.geos }}
     strategy:
       matrix:
@@ -595,11 +626,30 @@ jobs:
         ccache -s
 
   finalize-coverage:
-    needs: [build-and-test]
+    # Required status check on master. Runs unless cancelled so docs-only PRs
+    # pass quickly while any upstream failure still fails this check.
+    needs: [changes, build-and-test]
+    if: ${{ !cancelled() }}
     name: Finalize coverage
     runs-on: ubuntu-latest
     steps:
+    - name: Check build-and-test result
+      if: >-
+        !((needs.changes.result == 'success' || needs.changes.result == 'skipped')
+        && (needs.build-and-test.result == 'success'
+        || (github.event_name == 'pull_request'
+        && needs.changes.result == 'success'
+        && needs.changes.outputs.code == 'false'
+        && needs.build-and-test.result == 'skipped')))
+      run: |
+        echo "::error::Upstream CI did not succeed (changes=${{ needs.changes.result }}, code=${{ needs.changes.outputs.code }}, build-and-test=${{ needs.build-and-test.result }})."
+        exit 1
+    - name: Note skipped build-and-test
+      if: needs.build-and-test.result == 'skipped'
+      run: |
+        echo "Skipping build-and-test and coverage finalization: only documentation files changed."
     - name: Finalize coverage
+      if: needs.build-and-test.result == 'success'
       uses: coverallsapp/github-action@v2.3.8
       with:
         parallel-finished: true
