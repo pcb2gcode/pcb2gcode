@@ -134,7 +134,8 @@ struct OptionError {
   // The check that failed: the id of a rule in --dump-options, or a check
   // that pcb2gcode makes while reading the options, like "unknown_option".
   std::string rule;
-  // The run needs the missing value, so --ignore-warnings can't skip this.
+  // The run can't go on without a good value, so --ignore-warnings can't skip
+  // this.
   bool needed = false;
 };
 
