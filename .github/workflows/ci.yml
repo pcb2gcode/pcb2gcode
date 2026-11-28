@@ -470,9 +470,11 @@ jobs:
           pcb2gcode_binary="./build/pcb2gcode";
         fi
         find tests/data/gerbv_example -mindepth 1 -maxdepth 1 -type d | ./tools/parallel.py -j ${NUM_CPUS} --halt now -- ./tools/run_example.py '{}' --pcb2gcode-binary $pcb2gcode_binary $code_coverage_arg
-### Run unit tests via ctest. Skipped when code coverage is enabled because the
+### Run tests via ctest. Skipped when code coverage is enabled because the
 ### Gather coverage step below already runs ctest as part of the lcov target,
-### making a separate ctest execution redundant.
+### making a separate ctest execution redundant. On Ubuntu, run valgrind
+### memcheck only on C++ unit-test binaries so python3-invoked tests aren't
+### wrapped in valgrind, then run the remaining tests normally.
     - name: >
         Run unit tests
         ${{ matrix.os_family == 'ubuntu' && 'with valgrind' || 'without valgrind' }}
@@ -483,9 +485,11 @@ jobs:
         CTEST_ARGS=(--test-dir build --output-on-failure -j ${NUM_CPUS})
         if [[ "${{ matrix.os_family }}" == "ubuntu" ]]; then
           export CTEST_MEMORYCHECK_COMMAND=valgrind
-          CTEST_ARGS+=(-T memcheck)
+          ctest "${CTEST_ARGS[@]}" -T memcheck -L '^cpp_unit_test$'
+          ctest "${CTEST_ARGS[@]}" -LE '^cpp_unit_test$'
+        else
+          ctest "${CTEST_ARGS[@]}"
         fi
-        ctest "${CTEST_ARGS[@]}"
 
 ### Gather coverage (runs ctest via the lcov target)
     - name: Gather coverage

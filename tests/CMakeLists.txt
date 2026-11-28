@@ -81,7 +81,7 @@ function(pcb2gcode_add_test_executable target_name)
     COMMAND "${target_name}" ${_arg_TEST_ARGS}
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
   set_property(GLOBAL APPEND PROPERTY PCB2GCODE_TEST_TARGETS "${target_name}")
-  set_tests_properties("${target_name}" PROPERTIES LABELS "unit_test")
+  set_tests_properties("${target_name}" PROPERTIES LABELS "unit_test;cpp_unit_test")
 endfunction()
 
 add_subdirectory(data)
