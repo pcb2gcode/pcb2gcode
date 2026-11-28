@@ -435,20 +435,24 @@ jobs:
           pcb2gcode_binary="./build/pcb2gcode";
         fi
         find tests/data/gerbv_example -mindepth 1 -maxdepth 1 -type d | ./tools/parallel.py -j ${NUM_CPUS} --halt now -- ./tools/run_example.py '{}' --pcb2gcode-binary $pcb2gcode_binary $code_coverage_arg
+### Run unit tests via ctest. Skipped when code coverage is enabled because the
+### Gather coverage step below already runs ctest as part of the lcov target,
+### making a separate ctest execution redundant.
     - name: >
         Run unit tests
-        ${{ matrix.code_coverage == '' && matrix.os_family == 'ubuntu' && 'with valgrind' || 'without valgrind' }}
+        ${{ matrix.os_family == 'ubuntu' && 'with valgrind' || 'without valgrind' }}
+      if: matrix.code_coverage == ''
       env:
         VERBOSE: 1
       run: |
         CTEST_ARGS=(--test-dir build --output-on-failure -j ${NUM_CPUS})
-        if [[ "${{ matrix.code_coverage }}" == "" && "${{ matrix.os_family }}" == "ubuntu" ]]; then
+        if [[ "${{ matrix.os_family }}" == "ubuntu" ]]; then
           export CTEST_MEMORYCHECK_COMMAND=valgrind
           CTEST_ARGS+=(-T memcheck)
         fi
         ctest "${CTEST_ARGS[@]}"
 
-### Gather coverage
+### Gather coverage (runs ctest via the lcov target)
     - name: Gather coverage
       if: matrix.code_coverage != ''
       run: |
