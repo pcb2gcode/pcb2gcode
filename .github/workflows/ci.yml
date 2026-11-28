@@ -621,6 +621,7 @@ jobs:
         path: ${{ steps.sanitize-key.outputs.path }}
         key: ${{ steps.sanitize-key.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
     - name: Save ccache
+      if: github.ref == 'refs/heads/master'
       uses: actions/cache/save@v6
       with:
         path: ${{ steps.sanitize-key.outputs.ccache_path }}
