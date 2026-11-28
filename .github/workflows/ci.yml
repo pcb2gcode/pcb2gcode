@@ -158,6 +158,7 @@ jobs:
           boost
           cairo
           cmake
+          ninja
           pkgconf
           gcc
           gtk2
@@ -188,7 +189,7 @@ jobs:
       if: matrix.os_family == 'ubuntu'
       run: |
         sudo apt-get update
-        sudo apt-get install libgtkmm-2.4-dev moreutils autopoint libc6-dbg librsvg2-dev ccache g++ libgtkmm-3.0-dev
+        sudo apt-get install libgtkmm-2.4-dev moreutils autopoint libc6-dbg librsvg2-dev ccache g++ libgtkmm-3.0-dev ninja-build
         if [[ "${{ matrix.compiler }}" == "clang++" ]]; then
           sudo apt-get install -y clang libclang-rt-dev llvm grcov
         fi
@@ -344,9 +345,9 @@ jobs:
           echo "GEOS commit: $(git rev-parse HEAD)"
           mkdir build
           pushd build
-          cmake -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release .. -DCMAKE_INSTALL_PREFIX=${LOCAL_INSTALL_PATH} 
-          make -j ${NUM_CPUS}
-          make install
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release .. -DCMAKE_INSTALL_PREFIX=${LOCAL_INSTALL_PATH}
+          cmake --build . -j ${NUM_CPUS}
+          cmake --install .
           popd
           popd
           popd
@@ -441,7 +442,7 @@ jobs:
         if [[ "${{ matrix.compiler }}" == "g++" ]]; then
           CMAKE_ARGS+=("-DPCB2GCODE_COMPILE_WARNING_AS_ERROR=OFF")
         fi
-        VERBOSE=1 cmake -S . -B build "${CMAKE_ARGS[@]}"
+        VERBOSE=1 cmake -S . -B build -G Ninja "${CMAKE_ARGS[@]}"
 
 ### Build pcb2gcode
     - name: Build pcb2gcode
