@@ -43,6 +43,7 @@ function(pcb2gcode_add_integration_script_test _name _input_dir_relpath)
   set_tests_properties(
     "${_name}"
     PROPERTIES LABELS "${_integration_label}" DISABLED "${_pcb2gcode_integration_disabled}")
+  pcb2gcode_configure_test_coverage("${_name}")
   set(_regenerate_cmd ${_base_cmd})
   list(APPEND _regenerate_cmd "--regenerate-expected")
   list(APPEND _regenerate_cmd ${_extra_args})
