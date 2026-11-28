@@ -63,11 +63,15 @@ def main(argv):
     with tempfile.TemporaryDirectory() as tmp:
         # A clang coverage build writes its profile to default.profraw in the
         # working directory, unless LLVM_PROFILE_FILE names another file.
-        os.environ.setdefault("LLVM_PROFILE_FILE", os.path.join(tmp, "profile", "%p.profraw"))
+        # Resolve a relative path against the caller's cwd so it doesn't land
+        # inside board/ or the fixture directory.
+        profile = os.environ.get("LLVM_PROFILE_FILE")
+        os.environ["LLVM_PROFILE_FILE"] = (
+            os.path.abspath(profile) if profile else os.path.join(tmp, "profile", "%p.profraw"))
         dump = json.loads(_run(binary, ["--dump-options", "--noconfigfile"], ".").stdout)
         rule_ids = {rule["id"] for rule in dump["rules"]}
         board = os.path.join(tmp, "board")
-        shutil.copytree(EXAMPLE, board, ignore=shutil.ignore_patterns("expected"))
+        shutil.copytree(EXAMPLE, board, ignore=shutil.ignore_patterns("expected", "*.profraw"))
         files = _files(board)
 
         # The example's millproject has no problems.  Checking it doesn't read

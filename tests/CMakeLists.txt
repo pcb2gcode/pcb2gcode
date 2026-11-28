@@ -55,6 +55,18 @@ else()
   set(PCB2GCODE_RUN_INTEGRATION_TESTS ON)
 endif()
 
+# Clang source-based coverage defaults to writing default.profraw into cwd,
+# which litters the source tree and breaks tests that check cwd stays clean.
+# Point every CTest test at the lcov target's profile directory instead.
+function(pcb2gcode_configure_test_coverage test_name)
+  if(PCB2GCODE_ENABLE_CODE_COVERAGE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    set_property(
+      TEST "${test_name}"
+      APPEND PROPERTY ENVIRONMENT
+      "LLVM_PROFILE_FILE=${PROJECT_BINARY_DIR}/lcov/%p-%m.profraw")
+  endif()
+endfunction()
+
 function(pcb2gcode_add_test_executable target_name)
   cmake_parse_arguments(_arg "" "" "SOURCES;TEST_ARGS" ${ARGN})
   add_executable("${target_name}" ${_arg_SOURCES} ${_arg_UNPARSED_ARGUMENTS})
@@ -213,6 +225,11 @@ foreach(_wkt_case IN ITEMS
       "${_wkt_case}"
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
   set_tests_properties("wkt_to_svg_${_wkt_case}" PROPERTIES LABELS "unit_test")
+endforeach()
+
+get_directory_property(_pcb2gcode_tests TESTS)
+foreach(_test_name IN LISTS _pcb2gcode_tests)
+  pcb2gcode_configure_test_coverage("${_test_name}")
 endforeach()
 
 if(PCB2GCODE_ENABLE_CODE_COVERAGE)
