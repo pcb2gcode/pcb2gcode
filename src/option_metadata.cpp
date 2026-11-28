@@ -632,7 +632,7 @@ boost::optional<OptionError> OptionRule::check(const po::variables_map& vm,
   switch (kind) {
     case Kind::REQUIRED:
       if (vm.count(options_[0]) == 0) {
-        return failure(!needed_ || needed_->holds(vm));
+        return failure(vm);
       }
       break;
     case Kind::RANGE: {
@@ -643,13 +643,13 @@ boost::optional<OptionError> OptionRule::check(const po::variables_map& vm,
       if (min_) {
         const double limit = limit_value(*min_, catalog, unit);
         if (min_->exclusive ? !(value > limit) : !(value >= limit)) {
-          return failure();
+          return failure(vm);
         }
       }
       if (max_) {
         const double limit = limit_value(*max_, catalog, unit);
         if (max_->exclusive ? !(value < limit) : !(value <= limit)) {
-          return failure();
+          return failure(vm);
         }
       }
       break;
@@ -663,21 +663,21 @@ boost::optional<OptionError> OptionRule::check(const po::variables_map& vm,
       const double a = number_of(vm[options_[0]].value(), unit);
       const double b = number_of(vm[options_[1]].value(), unit);
       if (kind == Kind::GREATER ? !(a > b) : !(a >= b)) {
-        return failure();
+        return failure(vm);
       }
       break;
     }
     case Kind::FORBIDDEN:
       if (if_.holds(vm)) {
-        return failure();
+        return failure(vm);
       }
       break;
   }
   return boost::none;
 }
 
-OptionError OptionRule::failure(bool needed) const {
-  return {message_, code_, options_, id(), needed};
+OptionError OptionRule::failure(const po::variables_map& vm) const {
+  return {message_, code_, options_, id(), needed_ ? needed_->holds(vm) : kind == Kind::REQUIRED};
 }
 
 string OptionRule::kind_name() const {

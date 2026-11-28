@@ -122,8 +122,9 @@ class OptionRule {
   OptionRule& when(const std::string& condition);
   // The rule doesn't apply while this holds.
   OptionRule& unless(const OptionCondition& condition);
-  // A required value is needed only while this holds, instead of whenever the
-  // rule applies.
+  // With --ignore-warnings, the run still stops at this rule's failure while
+  // this holds.  Without it, a required rule's failure always stops the run
+  // and the others' never do.
   OptionRule& needed_when(const OptionCondition& condition);
   // Required rules make their own message.
   OptionRule& fails_with(ErrorCodes code, const std::string& message = "");
@@ -143,7 +144,7 @@ class OptionRule {
     bool exclusive;
   };
   OptionRule(Kind kind, const std::vector<std::string>& options);
-  OptionError failure(bool needed = false) const;
+  OptionError failure(const po::variables_map& vm) const;
   std::string kind_name() const;
   double limit_value(const Limit& limit, const OptionCatalog& catalog, double unit) const;
   Kind kind;
