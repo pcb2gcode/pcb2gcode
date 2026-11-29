@@ -1,9 +1,13 @@
 G04 This file illustrates how to use levels to create holes*
 %FSLAX16Y16*%
 %MOMM*%
+%ADD10C,1.0*%
 G01*
-G04 First level: big square - dark polarity*
+G04 First level: big square and circular-aperture trace - dark polarity*
 %LPD*%
+D10*
+X2500000Y1000000D02*
+X17500000Y1000000D01*
 G36*
 X2500000Y2500000D02*
 X17500000D01*
@@ -11,22 +15,35 @@ Y17500000D01*
 X2500000D01*
 Y2500000D01*
 G37*
-G04 Second level: big circle - clear polarity*
+G04 Second level: big circle and clear trace cut - clear polarity*
 %LPC*%
+D10*
+G01*
+X10000000Y0D02*
+X10000000Y2000000D01*
 G36*
 G75*
 X5000000Y10000000D02*
 G03*
 X5000000Y10000000I5000000J0D01*
 G37*
-G04 Third level: small square - dark polarity*
+G04 Third level: small square and semicircle (line + arc contour) - dark polarity*
 %LPD*%
+G01*
 G36*
 X7500000Y7500000D02*
 X12500000D01*
 Y12500000D01*
 X7500000D01*
 Y7500000D01*
+G37*
+G36*
+G01*
+X19000000Y14000000D02*
+X19000000Y6000000D01*
+G75*
+G03*
+X19000000Y14000000I0J4000000D01*
 G37*
 G04 Fourth level: small circle - clear polarity*
 %LPC*%
