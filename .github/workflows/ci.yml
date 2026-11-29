@@ -186,13 +186,40 @@ jobs:
     - name: Ubuntu specific setup
       if: matrix.os_family == 'ubuntu'
       run: |
-        sudo apt-get update
-        sudo apt-get install libgtkmm-2.4-dev moreutils autopoint libc6-dbg librsvg2-dev ccache g++ libgtkmm-3.0-dev ninja-build nlohmann-json3-dev
-        if [[ "${{ matrix.compiler }}" == "clang++" ]]; then
-          sudo apt-get install -y clang libclang-rt-dev llvm grcov
+        APT_PKGS=(
+          libgtkmm-2.4-dev
+          libgtkmm-3.0-dev
+          librsvg2-dev
+          gettext
+          ccache
+          g++
+          ninja-build
+          nlohmann-json3-dev
+        )
+        if [[ "${{ matrix.boost }}" == "latest" ]]; then
+          APT_PKGS+=(libboost-program-options-dev libboost-test-dev)
         fi
-        sudo apt-get install libperlio-gzip-perl libjson-perl libcapture-tiny-perl libjson-xs-perl libdatetime-perl python3-setuptools
-        pip3 install --user wheel colour_runner unittest2 termcolor concurrencytest
+        if [[ -z "${{ matrix.code_coverage }}" ]]; then
+          # Debug symbols for glibc, needed by valgrind.
+          APT_PKGS+=(libc6-dbg)
+        fi
+        if [[ "${{ matrix.compiler }}" == "clang++" ]]; then
+          APT_PKGS+=(clang)
+          if [[ -n "${{ matrix.code_coverage }}" ]]; then
+            APT_PKGS+=(libclang-rt-dev llvm grcov)
+          fi
+        elif [[ -n "${{ matrix.code_coverage }}" ]]; then
+          # Perl modules needed by lcov (g++ coverage only; clang++ uses grcov).
+          APT_PKGS+=(
+            libperlio-gzip-perl
+            libjson-perl
+            libcapture-tiny-perl
+            libjson-xs-perl
+            libdatetime-perl
+          )
+        fi
+        sudo apt-get update
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${APT_PKGS[@]}"
     - name: Install clang (Windows)
       if: matrix.os_family == 'windows' && matrix.compiler == 'clang++'
       run: pacman -S --noconfirm clang
@@ -218,12 +245,6 @@ jobs:
         fi
       env:
         GITHUB_JSON: ${{ toJSON(github) }}
-### Install boost from apt-get
-    - name: Ubuntu boost
-      if: matrix.boost == 'latest' && matrix.os_family == 'ubuntu'
-      run:
-        sudo apt-get install -y libboost-program-options-dev libboost-test-dev
-
 
     - name: Display information about build environment
       run: |
@@ -348,9 +369,9 @@ jobs:
         fi
         geos-config --version
 
-### Coverage setup
+### Coverage setup (lcov for g++; clang++ uses grcov)
     - name: coverage specific setup
-      if: matrix.code_coverage != '' && matrix.os_family == 'ubuntu'
+      if: matrix.code_coverage != '' && matrix.os_family == 'ubuntu' && matrix.compiler != 'clang++'
       run: |
         pushd ~
         git clone --branch=v2.4 --depth=1 https://github.com/linux-test-project/lcov.git
