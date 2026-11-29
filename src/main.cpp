@@ -63,9 +63,9 @@ void do_pcb2gcode(int argc, const char* argv[]) {
 
     if (vm.count("version")) {       //return version and quit
       cout << PCB2GCODE_PROJECT_VERSION << endl;
-#ifdef GIT_VERSION
-      cout << "Git commit: " << GIT_VERSION << endl;
-#endif
+      if (const char* git_version = pcb2gcode_git_version()) {
+        cout << "Git commit: " << git_version << endl;
+      }
       cout << "Boost: " << BOOST_VERSION << endl;
       cout << "Gerbv: " << GERBV_VERSION << endl;
 #ifdef GEOS_VERSION
