@@ -13,14 +13,17 @@
 #include <vector>
 #include <sstream>
 #include <cstdlib>
+#include <cstring>
 #include <cerrno>
 
 #ifndef _WIN32
 #include <unistd.h>
 #include <poll.h>
+#include <spawn.h>
 #include <sys/wait.h>
 #include <sys/types.h>
 #include <fcntl.h>
+extern char** environ;
 #else
 #include <windows.h>
 #include <direct.h>
@@ -45,89 +48,80 @@ static ProcessResult run_process(const std::string& exec_path, const std::vector
         return result;
     }
 
-    pid_t pid = fork();
-    if (pid < 0) {
-        result.stderr_str = "Failed to fork process";
-        close(out_pipe[0]); close(out_pipe[1]);
-        close(err_pipe[0]); close(err_pipe[1]);
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_addclose(&actions, out_pipe[0]);
+    posix_spawn_file_actions_addclose(&actions, err_pipe[0]);
+    posix_spawn_file_actions_adddup2(&actions, out_pipe[1], STDOUT_FILENO);
+    posix_spawn_file_actions_adddup2(&actions, err_pipe[1], STDERR_FILENO);
+    posix_spawn_file_actions_addclose(&actions, out_pipe[1]);
+    posix_spawn_file_actions_addclose(&actions, err_pipe[1]);
+    if (!cwd.empty()) {
+        posix_spawn_file_actions_addchdir_np(&actions, cwd.c_str());
+    }
+
+    std::vector<char*> c_args;
+    c_args.reserve(args.size() + 2);
+    c_args.push_back(const_cast<char*>(exec_path.c_str()));
+    for (const auto& arg : args) {
+        c_args.push_back(const_cast<char*>(arg.c_str()));
+    }
+    c_args.push_back(nullptr);
+
+    pid_t pid = -1;
+    int spawn_err = posix_spawnp(&pid, exec_path.c_str(), &actions, nullptr, c_args.data(), environ);
+    posix_spawn_file_actions_destroy(&actions);
+    close(out_pipe[1]);
+    close(err_pipe[1]);
+
+    if (spawn_err != 0) {
+        close(out_pipe[0]);
+        close(err_pipe[0]);
+        result.stderr_str = std::string("Failed to launch process: ") + std::strerror(spawn_err);
         return result;
     }
 
-    if (pid == 0) {
-        close(out_pipe[0]);
-        close(err_pipe[0]);
-
-        dup2(out_pipe[1], STDOUT_FILENO);
-        dup2(err_pipe[1], STDERR_FILENO);
-
-        close(out_pipe[1]);
-        close(err_pipe[1]);
-
-        if (!cwd.empty()) {
-            if (chdir(cwd.c_str()) != 0) {
-                perror("chdir failed");
-                _exit(127);
+    // Read whichever pipe has data. Blocking on one pipe while the child
+    // fills the other one deadlocks.
+    pollfd fds[2] = {{out_pipe[0], POLLIN, 0}, {err_pipe[0], POLLIN, 0}};
+    std::string* outputs[2] = {&result.stdout_str, &result.stderr_str};
+    char buffer[4096];
+    while (fds[0].fd >= 0 || fds[1].fd >= 0) {
+        if (poll(fds, 2, -1) < 0) {
+            if (errno == EINTR) {
+                continue;
             }
-        }
-
-        std::vector<char*> c_args;
-        c_args.push_back(const_cast<char*>(exec_path.c_str()));
-        for (const auto& arg : args) {
-            c_args.push_back(const_cast<char*>(arg.c_str()));
-        }
-        c_args.push_back(nullptr);
-
-        execv(exec_path.c_str(), c_args.data());
-        execvp(exec_path.c_str(), c_args.data());
-
-        perror("exec failed");
-        _exit(127);
-    } else {
-        close(out_pipe[1]);
-        close(err_pipe[1]);
-
-        // Read whichever pipe has data. Blocking on one pipe while the child
-        // fills the other one deadlocks.
-        pollfd fds[2] = {{out_pipe[0], POLLIN, 0}, {err_pipe[0], POLLIN, 0}};
-        std::string* outputs[2] = {&result.stdout_str, &result.stderr_str};
-        char buffer[4096];
-        while (fds[0].fd >= 0 || fds[1].fd >= 0) {
-            if (poll(fds, 2, -1) < 0) {
-                if (errno == EINTR) {
-                    continue;
-                }
-                break;
-            }
-            for (int i = 0; i < 2; i++) {
-                if (fds[i].revents == 0) {
-                    continue;
-                }
-                ssize_t bytes_read = read(fds[i].fd, buffer, sizeof(buffer));
-                if (bytes_read > 0) {
-                    outputs[i]->append(buffer, bytes_read);
-                } else if (bytes_read == 0 || errno != EINTR) {
-                    close(fds[i].fd);
-                    fds[i].fd = -1;
+            for (const pollfd& p : fds) {
+                if (p.fd >= 0) {
+                    close(p.fd);
                 }
             }
+            break;
         }
-        for (const pollfd& p : fds) {
-            if (p.fd >= 0) {
-                close(p.fd);
+        for (int i = 0; i < 2; i++) {
+            if (fds[i].revents == 0) {
+                continue;
+            }
+            ssize_t bytes_read = read(fds[i].fd, buffer, sizeof(buffer));
+            if (bytes_read > 0) {
+                outputs[i]->append(buffer, bytes_read);
+            } else if (bytes_read == 0 || errno != EINTR) {
+                close(fds[i].fd);
+                fds[i].fd = -1;
             }
         }
+    }
 
-        int status;
-        pid_t waited;
-        do {
-            waited = waitpid(pid, &status, 0);
-        } while (waited < 0 && errno == EINTR);
-        if (waited == pid) {
-            if (WIFEXITED(status)) {
-                result.exit_code = WEXITSTATUS(status);
-            } else if (WIFSIGNALED(status)) {
-                result.exit_code = 128 + WTERMSIG(status);
-            }
+    int status;
+    pid_t waited;
+    do {
+        waited = waitpid(pid, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    if (waited == pid) {
+        if (WIFEXITED(status)) {
+            result.exit_code = WEXITSTATUS(status);
+        } else if (WIFSIGNALED(status)) {
+            result.exit_code = 128 + WTERMSIG(status);
         }
     }
 #else
