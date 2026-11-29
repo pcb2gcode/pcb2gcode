@@ -154,7 +154,6 @@ jobs:
           bash:
           gettext-devel:
           git
-          libtool
           boost
           cairo
           cmake
@@ -165,9 +164,7 @@ jobs:
           gtkmm3
           ccache
           gdk-pixbuf2
-          imagemagick
-          lcov
-          zip:
+          librsvg
     - name: Checkout pcb2gcode source
       uses: actions/checkout@v7
     - name: Check for ci workflow changes
@@ -220,10 +217,6 @@ jobs:
         fi
       env:
         GITHUB_JSON: ${{ toJSON(github) }}
-    - name: Windows specific setup
-      if: matrix.os_family == 'windows'
-      run: |
-        lcov --version
 ### Install boost from apt-get
     - name: Ubuntu boost
       if: matrix.boost == 'latest' && matrix.os_family == 'ubuntu'
