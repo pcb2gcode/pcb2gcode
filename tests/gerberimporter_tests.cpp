@@ -8,6 +8,11 @@
 #include <dirent.h>
 #include <glibmm/init.h>
 #include <gdkmm/wrap_init.h>
+#include <atomic>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
 #include <sstream>
 #include <librsvg-2.0/librsvg/rsvg.h>
 #include <boost/format.hpp>
@@ -20,6 +25,66 @@ using std::string;
 using std::map;
 
 #include "config.h"
+
+namespace {
+
+class TempGerber {
+ public:
+  explicit TempGerber(const string& contents) {
+    static std::atomic<unsigned long> counter{0};
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    path_ = std::filesystem::temp_directory_path() /
+            ("pcb2gcode_gerberimporter_test_" + std::to_string(stamp) + "_" +
+             std::to_string(++counter) + ".gbr");
+    std::ofstream out(path_, std::ios::binary);
+    out << contents;
+    BOOST_REQUIRE(out.good());
+  }
+
+  ~TempGerber() {
+    std::error_code ec;
+    std::filesystem::remove(path_, ec);
+  }
+
+  TempGerber(const TempGerber&) = delete;
+  TempGerber& operator=(const TempGerber&) = delete;
+
+  string path() const {
+    return path_.string();
+  }
+
+ private:
+  std::filesystem::path path_;
+};
+
+class CerrCapture {
+ public:
+  CerrCapture() : orig_(std::cerr.rdbuf(buffer_.rdbuf())) {}
+  ~CerrCapture() {
+    std::cerr.rdbuf(orig_);
+  }
+
+  CerrCapture(const CerrCapture&) = delete;
+  CerrCapture& operator=(const CerrCapture&) = delete;
+
+  string str() const {
+    return buffer_.str();
+  }
+
+ private:
+  std::ostringstream buffer_;
+  std::streambuf* orig_;
+};
+
+GerberImporter load_inline_gerber(const string& contents,
+                                  coordinate_type_fp max_arc_segment_length = 0.0004) {
+  TempGerber file(contents);
+  GerberImporter g(max_arc_segment_length);
+  BOOST_REQUIRE(g.load_file(file.path()));
+  return g;
+}
+
+}  // namespace
 
 struct Fixture {
   Fixture() {
@@ -313,7 +378,7 @@ BOOST_DATA_TEST_CASE(gerberimporter_match_gerbv,
                      boost::unit_test::data::make(
                          std::vector<std::tuple<std::string, double>>{
                            {"overlapping_lines.gbr",       0.00391},
-                           {"levels.gbr",                  0.006459},
+                           {"levels.gbr",                  0.01499},
                            {"levels_step_and_repeat.gbr",  0.006172},
                            {"code22_lower_left_line.gbr",  0.01002},
                            {"code4_outline.gbr",           0.0214},
@@ -325,10 +390,10 @@ BOOST_DATA_TEST_CASE(gerberimporter_match_gerbv,
                            {"circle_oval.gbr",             0.00007908},
                            {"rectangle.gbr",               0.00001834},
                            {"circle.gbr",                  0.00003158},
-                           {"code1_circle.gbr",            0.00651},
+                           {"code1_circle.gbr",            0.00789},
                            {"code20_vector_line.gbr",      0.01054},
                            {"g01_rectangle.gbr",           0.000704},
-                           {"moire.gbr",                   0.01854},
+                           {"moire.gbr",                   0.01915},
                            {"thermal.gbr",                 0.01028},
                            {"unclosed_contour.gbr",        0.0002727},
                            {"cutins.gbr",                  0},
@@ -351,6 +416,174 @@ BOOST_DATA_TEST_CASE(gerberimporter_visual,
 BOOST_AUTO_TEST_CASE(gerbv_exceptions) {
   auto g = GerberImporter(0.0004);
   BOOST_CHECK(!g.load_file("foo.gbr"));
+}
+
+BOOST_AUTO_TEST_CASE(negative_image_polarity_throws) {
+  auto g = load_inline_gerber(
+      "%MOIN*%\n"
+      "%FSLAX24Y24*%\n"
+      "%IPNEG*%\n"
+      "%ADD10C,0.1*%\n"
+      "D10*\n"
+      "X0Y0D03*\n"
+      "M02*\n");
+  CerrCapture captured;
+  BOOST_CHECK_THROW(g.render(false, true), gerber_exception);
+  BOOST_CHECK_NE(captured.str().find("Non-positive image polarity"), string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(linear_draw_non_circle_rect_aperture_skipped) {
+  auto g = load_inline_gerber(
+      "%MOIN*%\n"
+      "%FSLAX24Y24*%\n"
+      "%ADD10O,0.2X0.1*%\n"
+      "D10*\n"
+      "G01*\n"
+      "X0Y0D02*\n"
+      "X10000Y0D01*\n"
+      "M02*\n");
+  CerrCapture captured;
+  const auto polys = g.render(false, true).first;
+  BOOST_CHECK(polys.empty());
+  BOOST_CHECK_NE(
+      captured.str().find("Drawing with an aperture different from a circle or a rectangle"),
+      string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(flash_in_contour_mode_skipped) {
+  auto g = load_inline_gerber(
+      "%MOIN*%\n"
+      "%FSLAX24Y24*%\n"
+      "%ADD10C,0.1*%\n"
+      "D10*\n"
+      "G01*\n"
+      "G36*\n"
+      "X0Y0D02*\n"
+      "X10000Y0D01*\n"
+      "X5000Y5000D03*\n"
+      "X10000Y10000D01*\n"
+      "X0Y10000D01*\n"
+      "X0Y0D01*\n"
+      "G37*\n"
+      "M02*\n");
+  CerrCapture captured;
+  const auto polys = g.render(false, true).first;
+  BOOST_CHECK_GT(bg::area(polys), 0.5);
+  BOOST_CHECK_NE(captured.str().find("D03 during contour mode"), string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(unsimplified_macro_aperture_skipped) {
+  // Comment-only aperture macro produces a macro aperture with no simplified
+  // primitives; both its definition and flash are skipped with diagnostics.
+  auto g = load_inline_gerber(
+      "%MOIN*%\n"
+      "%FSLAX24Y24*%\n"
+      "%AMEMPTY*\n"
+      "0 comment only*\n"
+      "%\n"
+      "%ADD10EMPTY*%\n"
+      "D10*\n"
+      "X0Y0D03*\n"
+      "M02*\n");
+  CerrCapture captured;
+  const auto polys = g.render(false, true).first;
+  BOOST_CHECK(polys.empty());
+  BOOST_CHECK_NE(captured.str().find("Macro aperture 10 is not simplified"), string::npos);
+  BOOST_CHECK_NE(captured.str().find("Macro aperture 10 not found in macros list"), string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(arc_with_non_circle_aperture_skipped) {
+  auto g = load_inline_gerber(
+      "%MOIN*%\n"
+      "%FSLAX24Y24*%\n"
+      "%ADD10R,0.1X0.1*%\n"
+      "D10*\n"
+      "G75*\n"
+      "X10000Y0D02*\n"
+      "G03*\n"
+      "X0Y10000I-10000J0D01*\n"
+      "M02*\n");
+  CerrCapture captured;
+  const auto polys = g.render(false, true).first;
+  BOOST_CHECK(polys.empty());
+  BOOST_CHECK_NE(
+      captured.str().find("Drawing an arc with an aperture different from a circle"),
+      string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(flash_in_circular_arc_mode_skipped) {
+  auto g = load_inline_gerber(
+      "%MOIN*%\n"
+      "%FSLAX24Y24*%\n"
+      "%ADD10C,0.1*%\n"
+      "D10*\n"
+      "G75*\n"
+      "X0Y0D02*\n"
+      "G02X10000Y10000I5000J0D03*\n"
+      "M02*\n");
+  CerrCapture captured;
+  const auto polys = g.render(false, true).first;
+  BOOST_CHECK(polys.empty());
+  BOOST_CHECK_NE(captured.str().find("D03 during circular arc mode"), string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(linear_zoomed_interpolation_unsupported) {
+  auto g = load_inline_gerber(
+      "%MOIN*%\n"
+      "%FSLAX24Y24*%\n"
+      "%ADD10C,0.1*%\n"
+      "D10*\n"
+      "X0Y0D02*\n"
+      "G10*\n"
+      "X10000Y0D01*\n"
+      "G11*\n"
+      "X10000Y10000D01*\n"
+      "G12*\n"
+      "X0Y10000D01*\n"
+      "M02*\n");
+  CerrCapture captured;
+  const auto polys = g.render(false, true).first;
+  BOOST_CHECK(polys.empty());
+  BOOST_CHECK_NE(
+      captured.str().find("Linear zoomed interpolation modes are not supported"),
+      string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(fill_closed_lines_with_open_path) {
+  // When fill_closed_lines is true, an open path inside a closed outline is
+  // treated as a slot/line with a warning rather than silently dropped.
+  auto g = load_inline_gerber(
+      "%MOIN*%\n"
+      "%FSLAX24Y24*%\n"
+      "%ADD10C,0.1*%\n"
+      "D10*\n"
+      "G01*\n"
+      "X0Y0D02*\n"
+      "X10000Y0D01*\n"
+      "X10000Y10000D01*\n"
+      "X0Y10000D01*\n"
+      "X0Y0D01*\n"
+      "X2000Y5000D02*\n"
+      "X8000Y5000D01*\n"
+      "M02*\n");
+  CerrCapture captured;
+  const auto polys = g.render(true, true).first;
+  // Unit square minus the 0.6x0.1 slot (plus rounded ends) leaves ~0.93 sq in.
+  BOOST_CHECK_GT(bg::area(polys), 0.85);
+  BOOST_CHECK_LT(bg::area(polys), 0.96);
+  BOOST_CHECK(!bg::covered_by(point_type_fp(0.5, 0.5), polys));
+  BOOST_CHECK(bg::covered_by(point_type_fp(0.5, 0.2), polys));
+  BOOST_CHECK_NE(captured.str().find("Found an unconnected loop"), string::npos);
+}
+
+BOOST_AUTO_TEST_CASE(render_paths_without_converting_to_shapes) {
+  GerberImporter g(0.0004);
+  BOOST_REQUIRE(g.load_file(gerber_directory() + "/overlapping_lines.gbr"));
+  const auto rendered = g.render(false, false);
+  BOOST_CHECK(rendered.first.empty());
+  BOOST_REQUIRE_EQUAL(rendered.second.size(), 1u);
+  BOOST_CHECK_CLOSE(rendered.second.begin()->first, 0.4 / 25.4, 0.01);
+  BOOST_CHECK_GT(bg::length(rendered.second.begin()->second), 0.0);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

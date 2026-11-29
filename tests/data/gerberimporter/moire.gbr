@@ -10,9 +10,13 @@ G04 Rotation is not allowed if the center is not the origin.*
 %AMMOIRE2*
 6,0.1,0,1.0,0.05,0.06,4,0.05,1.7,0*
 %
+%AMMOIRE3*
+6,0,0,0.6,0.16,0.05,3,0.05,0.8,0*
+%
 %ADD10C,0.0650*%
 %ADD18MOIRE*%
 %ADD19MOIRE2*%
+%ADD20MOIRE3*%
 
 G04 Draw Moire *
 G54D18*
@@ -22,10 +26,14 @@ G04 Draw Moire2 *
 G54D19*
 X2000Y1000D03*
 
+G04 Draw Moire3 (ring thickness > outer_diameter/2 -> solid center disc) *
+G54D20*
+X3000Y1000D03*
+
 X0Y0D02*
 G54D10*
 X0Y0D01*
-X3000D01*
+X4000D01*
 Y2000D01*
 X0D01*
 Y0D01*
