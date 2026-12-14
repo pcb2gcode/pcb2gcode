@@ -166,6 +166,7 @@ jobs:
           ccache
           gdk-pixbuf2
           librsvg
+          python
     - name: Checkout pcb2gcode source
       uses: actions/checkout@v7
     - name: Check for ci workflow changes
