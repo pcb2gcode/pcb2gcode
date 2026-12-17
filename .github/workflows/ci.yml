@@ -711,7 +711,7 @@ jobs:
         uses: actions/download-artifact@v8
       - name: Draft release
         id: release_drafter
-        uses: release-drafter/release-drafter@v7
+        uses: release-drafter/release-drafter@v8
         with:
           # The tag matches CMakeLists.txt. The Update release version
           # action is what moves that number. This job leaves the release
