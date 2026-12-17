@@ -33,7 +33,7 @@ jobs:
           ref: master
       - name: Read the draft version
         id: draft
-        uses: release-drafter/release-drafter@v7
+        uses: release-drafter/release-drafter@v8
         with:
           # Read the calculated version without moving the draft tag. The tag
           # moves when the version pull request merges and master CI runs.
