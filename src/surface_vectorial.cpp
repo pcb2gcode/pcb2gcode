@@ -281,12 +281,10 @@ multi_linestring_type_fp Surface_vectorial::post_process_toolpath(
     vector<pair<linestring_type_fp, bool>> toolpath1) const {
   if (mill->eulerian_paths) {
     toolpath1 = full_eulerian_paths(*mill, toolpath1);
-  }
-  if (path_finding_surface) {
-    const auto extra_paths = final_path_finder(*mill, **path_finding_surface, toolpath1);
-    if (extra_paths.size() > 0) {
-      toolpath1.insert(toolpath1.cend(), extra_paths.cbegin(), extra_paths.cend());
-      if (mill->eulerian_paths) {
+    if (path_finding_surface) {
+      const auto extra_paths = final_path_finder(*mill, **path_finding_surface, toolpath1);
+      if (extra_paths.size() > 0) {
+        toolpath1.insert(toolpath1.cend(), extra_paths.cbegin(), extra_paths.cend());
         toolpath1 = full_eulerian_paths(*mill, toolpath1);
       }
     }

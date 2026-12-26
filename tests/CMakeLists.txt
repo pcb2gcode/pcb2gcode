@@ -156,6 +156,10 @@ pcb2gcode_add_test_executable(
   segment_tree_tests.cpp)
 
 pcb2gcode_add_test_executable(
+  surface_vectorial_tests
+  surface_vectorial_tests.cpp)
+
+pcb2gcode_add_test_executable(
   output_manifest_tests
   output_manifest_tests.cpp)
 

@@ -49,17 +49,6 @@ G01 X0.04999 Y0.50000
 G04 P0 ( dwell for no time -- G64 should not smooth over this point )
 G00 Z5.00000 ( retract )
 
-G00 X0.04999 Y0.50000 ( rapid move to begin. )
-G01 F100.00000
-( Mill infeed pass 1/1 )
-G01 Z-0.20000
-G04 P0 ( dwell for no time -- G64 should not smooth over this point )
-G01 F200.00000
-G01 X0.04999 Y0.50000
-G01 X0.04999 Y3.04000
-G04 P0 ( dwell for no time -- G64 should not smooth over this point )
-G00 Z5.00000 ( retract )
-
 G00 X0.04999 Y3.04000 ( rapid move to begin. )
 G01 F100.00000
 ( Mill infeed pass 1/1 )
