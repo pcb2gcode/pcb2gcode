@@ -1,0 +1,95 @@
+( pcb2gcode VERSION )
+( Software-independent Gcode )
+
+G94 ( Millimeters per minute feed rate. )
+G21 ( Units == Millimeters. )
+
+G90 ( Absolute coordinates. )
+G00 S24000 ( RPM spindle speed. )
+G64 P0.01000 ( set maximum deviation from commanded toolpath )
+G01 F200.00000 ( Feedrate. )
+
+
+G00 Z20.00000 (Retract to tool change height)
+T1
+M5      (Spindle stop.)
+G04 P1.00000 (Wait for spindle to stop)
+(MSG, Change tool bit to mill diameter 0.10000mm)
+M6      (Tool change.)
+M0      (Temporary machine stop.)
+M3 ( Spindle on clockwise. )
+G04 P1.00000 (Wait for spindle to get up to speed)
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G00 Z5.00000 ( retract )
+
+G00 X0.04999 Y0.50000 ( rapid move to begin. )
+G01 F100.00000
+( Mill infeed pass 1/1 )
+G01 Z-0.20000
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G01 F200.00000
+G01 X0.04999 Y0.50000
+G01 X0.04999 Y1.50000
+G01 X0.04618 Y1.51912
+G01 X0.03533 Y1.53535
+G01 X0.00975 Y1.54902
+G01 X-4.99999 Y1.54998
+G01 X-5.01912 Y1.54617
+G01 X-5.03535 Y1.53535
+G01 X-5.04904 Y1.50975
+G01 X-5.04998 Y0.50000
+G01 X-5.04157 Y0.47221
+G01 X-5.02778 Y0.45842
+G01 X-5.00974 Y0.45095
+G01 X-0.00000 Y0.44999
+G01 X0.01913 Y0.45380
+G01 X0.03533 Y0.46464
+G01 X0.04618 Y0.48085
+G01 X0.04999 Y0.50000
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G00 Z5.00000 ( retract )
+
+G00 X0.04999 Y0.50000 ( rapid move to begin. )
+G01 F100.00000
+( Mill infeed pass 1/1 )
+G01 Z-0.20000
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G01 F200.00000
+G01 X0.04999 Y0.50000
+G01 X0.04999 Y3.04000
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G00 Z5.00000 ( retract )
+
+G00 X0.04999 Y3.04000 ( rapid move to begin. )
+G01 F100.00000
+( Mill infeed pass 1/1 )
+G01 Z-0.20000
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G01 F200.00000
+G01 X0.04999 Y3.04000
+G01 X0.04999 Y4.04000
+G01 X0.04618 Y4.05912
+G01 X0.03533 Y4.07535
+G01 X0.00975 Y4.08902
+G01 X-4.99999 Y4.08998
+G01 X-5.01912 Y4.08617
+G01 X-5.03535 Y4.07535
+G01 X-5.04904 Y4.04975
+G01 X-5.04998 Y3.04000
+G01 X-5.04157 Y3.01221
+G01 X-5.02778 Y2.99842
+G01 X-5.00974 Y2.99095
+G01 X-0.00000 Y2.98999
+G01 X0.01913 Y2.99380
+G01 X0.03533 Y3.00464
+G01 X0.04618 Y3.02085
+G01 X0.04999 Y3.04000
+
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G00 Z20.000000 ( retract )
+
+M5 ( Spindle off. )
+G04 P1.000000
+M9 ( Coolant off. )
+M2 ( Program end. )
+
