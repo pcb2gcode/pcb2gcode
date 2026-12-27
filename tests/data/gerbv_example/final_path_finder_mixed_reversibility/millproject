@@ -1,0 +1,12 @@
+back=back.gbr
+mill-diameters=3mm,0.2mm
+extra-passes=2
+mill-feed=1 in/minute
+mill-speed=12000rpm
+voronoi=false
+zwork=-0.04inch
+zsafe=0.08
+zchange=1.0
+eulerian-paths=true
+tsp-2opt=false
+mill-feed-direction=climb
