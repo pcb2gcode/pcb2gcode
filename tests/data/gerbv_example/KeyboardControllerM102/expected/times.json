@@ -1,0 +1,33 @@
+{
+  "files": {
+    "KeyboardControllerM102Silkscreen_back.ngc": {
+      "cut_distance_mm": 10.93,
+      "cut_s": 3.28,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 0.0,
+      "plunge_s": 0.0,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 129.38,
+      "rapid_s": 3.48,
+      "retracts": 0,
+      "tool_changes": 1,
+      "total_s": 9.76
+    },
+    "KeyboardControllerM102Silkscreen_front.ngc": {
+      "cut_distance_mm": 1040.52,
+      "cut_s": 312.16,
+      "dwell_s": 5.0,
+      "plunge_distance_mm": 0.0,
+      "plunge_s": 0.0,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 964.64,
+      "rapid_s": 21.89,
+      "retracts": 0,
+      "tool_changes": 2,
+      "total_s": 339.04
+    }
+  },
+  "total_s": 348.8
+}

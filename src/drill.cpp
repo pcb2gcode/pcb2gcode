@@ -244,9 +244,10 @@ linestring_type_fp ExcellonProcessor::line_to_holes(const linestring_type_fp& li
  TODO: Replace the current tiling implementation (gcode repetition) with a subroutine-based solution
  */
 /******************************************************************************/
-void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<string>& of_name,
-                                   Driller const& driller, bool onedrill,
-                                   bool nog81, bool nom6, bool zchange_absolute) {
+boost::optional<MotionStats> ExcellonProcessor::export_ngc(
+    const string of_dir, const boost::optional<string>& of_name,
+    Driller const& driller, bool onedrill,
+    bool nog81, bool nom6, bool zchange_absolute) {
     stringstream zchange;
 
     cout << "Exporting drill... ";
@@ -265,7 +266,8 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
 
     //open output file
     std::ofstream of;
-    if (of_name && holes.size() > 0) {
+    const bool exporting = of_name && holes.size() > 0;
+    if (exporting) {
       auto filename = build_filename(of_dir, *of_name);
       of.open(filename);
       if (!of.is_open()) {
@@ -280,6 +282,12 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
       }
       output_manifest::add_gcode(filename, "drill", tools);
     }
+
+    MachineProfile profile;
+    profile.g0_horizontal_speed_ipm = driller.g0_horizontal_speed;
+    profile.g0_vertical_speed_ipm = driller.g0_vertical_speed;
+    MotionEstimator estimator(profile);
+
     //write header to .ngc file
     for (string s : header)
     {
@@ -316,6 +324,9 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
         const auto& bit = bits.at(hole.first);
         if (zchange_absolute) {
             of << "G53 ";
+            estimator.rapid_z_absolute(driller.zsafe);
+        } else {
+            estimator.rapid_z(driller.zchange);
         }
         of << "G00 Z" << driller.zchange * cfactor << " (Retract)\n" << "T"
            << hole.first << "\n" << "M5      (Spindle stop.)\n"
@@ -327,6 +338,11 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
            << "M3      (Spindle on clockwise.)\n"
            << "G0 Z" << driller.zsafe * cfactor << "\n"
            << "G04 P" << driller.spinup_time << "\n\n";
+
+        estimator.dwell(driller.spindown_time);
+        estimator.tool_change();
+        estimator.rapid_z(driller.zsafe);
+        estimator.dwell(driller.spinup_time);
 
         if( nog81 )
             of << "G1 F" << driller.feed * cfactor << '\n';
@@ -349,18 +365,24 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
                     for (auto& drill_hole : line_to_holes(line, drill_diameter)) {
                         const auto x = drill_hole.x();
                         const auto y = drill_hole.y();
+                        const double hx = get_xvalue(x) - xoffsetTot;
+                        const double hy = get_yvalue(y) - yoffsetTot;
 
+                        estimator.rapid_xy(hx, hy);
+                        estimator.plunge_z(driller.zwork, driller.feed);
                         if( nog81 )
                         {
-                            of << "G0 X" << ( ( get_xvalue(x) - xoffsetTot ) * cfactor)
-                               <<   " Y" << ( ( get_yvalue(y) - yoffsetTot ) * cfactor) << "\n";
+                            of << "G0 X" << ( hx * cfactor )
+                               <<   " Y" << ( hy * cfactor ) << "\n";
                             of << "G1 Z" << driller.zwork * cfactor << '\n';
                             of << "G1 Z" << driller.zsafe * cfactor << '\n';
+                            estimator.retract_feed_z(driller.zsafe, driller.feed);
                         }
                         else
                         {
-                            of << "X" << ( ( get_xvalue(x) - xoffsetTot ) * cfactor)
-                              << " Y" << ( ( get_yvalue(y) - yoffsetTot ) * cfactor) << "\n";
+                            of << "X" << ( hx * cfactor )
+                              << " Y" << ( hy * cfactor ) << "\n";
+                            estimator.rapid_z(driller.zsafe);
                         }
                     }
                 }
@@ -372,12 +394,26 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
         of << "\n";
     }
 
+    if (zchange_absolute) {
+      estimator.rapid_z_absolute(driller.zsafe);
+    } else {
+      estimator.rapid_z(driller.zchange);
+    }
+    estimator.dwell(driller.spindown_time);
+
     //tiling->footer( of ); // See TODO #2
     of << tiling->getGCodeEnd();
 
     of.close();
 
     save_svg(bits, holes, of_dir, "drill");
+
+    if (exporting) {
+      const auto stats = estimator.stats();
+      cout << "(Estimated time: " << format_duration(stats.total_s) << ") ";
+      return stats;
+    }
+    return boost::none;
 }
 
 /******************************************************************************/
@@ -390,7 +426,9 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
                                      double start_x, double start_y,
                                      double stop_x, double stop_y,
                                      Cutter const& cutter,
-                                     double holediameter, bool last_pass)
+                                     double holediameter,
+                                     MotionEstimator& estimator,
+                                     bool last_pass)
 {
     double cutdiameter = cutter.tool_diameter;
     bool slot = (start_x != stop_x ||
@@ -410,14 +448,18 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
     if (cutdiameter * 1.001 >= holediameter) { //In order to avoid a "zero radius arc" error
         // Hole is smaller than cutdiameter so just drill/zig-zag.
         of << "G0 X" << start_x * cfactor << " Y" << start_y * cfactor << '\n';
+        estimator.rapid_xy(start_x, start_y);
         if (slot) {
             // Start one step above Z0 for optimal entry
             of << "G1 Z" << start_z * cfactor
                << " F" << cutter.vertfeed * cfactor << '\n';
+            estimator.plunge_z(start_z, cutter.vertfeed);
 
             // Is there enough room for material evacuation?
+            double active_feed = cutter.vertfeed;
             if (distance > 0.3 * cutdiameter) {
                 of << "G1 F" << cutter.feed * cfactor << '\n';
+                active_feed = cutter.feed;
             }
 
             double zhalfstep = cutter.zwork / stepcount / 2;
@@ -429,6 +471,9 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
                 if(stepcount != current_step) {
                    // Drop superfluous Z from the bottom pass to indicate that this line is not there by accident
                    of << " Z" << (z - zhalfstep) * cfactor;
+                   estimator.cut_xyz(stop_x, stop_y, z - zhalfstep, active_feed);
+                } else {
+                   estimator.cut_xy(stop_x, stop_y, active_feed);
                 }
                 of << '\n';
                 // We don't need a second "zag" on the bottom pass
@@ -439,13 +484,16 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
                    << " Y" << start_y * cfactor
                    << " Z" << z * cfactor
                    << '\n';
+                estimator.cut_xyz(start_x, start_y, z, active_feed);
             }
         } else {
             of << "G1 Z" << cutter.zwork * cfactor
                << " F" << cutter.vertfeed * cfactor << '\n';
+            estimator.plunge_z(cutter.zwork, cutter.vertfeed);
         }
         of << "G1 Z" << return_z * cfactor
            << " F" << cutter.vertfeed * cfactor << "\n\n";
+        estimator.retract_feed_z(return_z, cutter.vertfeed);
     } else {
         // Hole is larger than cutter diameter so make circles/ovals.
         double millr = (holediameter - cutdiameter) / 2.;      //mill radius
@@ -481,6 +529,7 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
         double stop2_targety = stop_y - mill_x;
 
         of << "G0 X" << start_targetx * cfactor << " Y" << start_targety * cfactor << '\n';
+        estimator.rapid_xy(start_targetx, start_targety);
 
         // Distribute z step depth on half circles and straight lines for slots
         double zdiff_hcircle1 = 0;
@@ -502,13 +551,17 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
         // Start one step above Z0 for optimal entry
         of << "G1 Z" << start_z * cfactor
            << " F" << cutter.vertfeed * cfactor << '\n';
+        estimator.plunge_z(start_z, cutter.vertfeed);
 
         // Is hole is big enough for horizontal speed?
+        double active_feed = cutter.vertfeed;
         if (holediameter + distance > 1.1 * cutdiameter) {
           of << "G1 F" << cutter.feed * cfactor << '\n';
+          active_feed = cutter.feed;
         }
 
-        string arc_gcode = mill_feed_direction == MillFeedDirection::CLIMB ? "G3" : "G2";
+        const bool clockwise = (mill_feed_direction != MillFeedDirection::CLIMB);
+        string arc_gcode = clockwise ? "G2" : "G3";
         for (int current_step = -1; current_step <= stepcount; current_step++) {
           // current_step == stepcount is for the bottom circle for helix, so z needs to stay the same
           double z = double(std::min(stepcount, current_step+1))/stepcount * cutter.zwork;
@@ -523,6 +576,10 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
             }
             of << " I" << (start_x-start_targetx) * cfactor
                << " J" << (start_y-start_targety) * cfactor << "\n";
+            estimator.arc_xy(start_targetx, start_targety,
+                             stepcount != current_step ? z : cutter.zwork,
+                             start_x - start_targetx, start_y - start_targety,
+                             clockwise, active_feed);
           } else {
             // Draw the first half circle
             of << arc_gcode << " X" << start2_targetx * cfactor
@@ -532,6 +589,10 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
             }
             of << " I" << (start_x-start_targetx) * cfactor
                << " J" << (start_y-start_targety) * cfactor << "\n";
+            estimator.arc_xy(start2_targetx, start2_targety,
+                             stepcount != current_step ? (z - zdiff_hcircle1) : cutter.zwork,
+                             start_x - start_targetx, start_y - start_targety,
+                             clockwise, active_feed);
             // Now across to the second half circle
             of << "G1 X" << stop_targetx * cfactor
                << " Y" << stop_targety * cfactor;
@@ -539,6 +600,9 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
               of << " Z" << (z - zdiff_line1) * cfactor;
             }
             of << "\n";
+            estimator.cut_xyz(stop_targetx, stop_targety,
+                              stepcount != current_step ? (z - zdiff_line1) : cutter.zwork,
+                              active_feed);
             // Draw the second half circle
             of << arc_gcode << " X" << stop2_targetx * cfactor
                << " Y" << stop2_targety * cfactor;
@@ -547,6 +611,10 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
             }
             of << " I" << (stop_x-stop_targetx) * cfactor
                << " J" << (stop_y-stop_targety) * cfactor << "\n";
+            estimator.arc_xy(stop2_targetx, stop2_targety,
+                             stepcount != current_step ? (z - zdiff_hcircle2) : cutter.zwork,
+                             stop_x - stop_targetx, stop_y - stop_targety,
+                             clockwise, active_feed);
             // Now back to the start of the first half circle
             of << "G1 X" << start_targetx * cfactor
                << " Y" << start_targety * cfactor;
@@ -554,11 +622,15 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
               of << " Z" << z * cfactor;
             }
             of << "\n";
+            estimator.cut_xyz(start_targetx, start_targety,
+                              stepcount != current_step ? z : cutter.zwork,
+                              active_feed);
           }
         }
 
         of << "G1 Z" << return_z * cfactor
            << " F" << cutter.vertfeed * cfactor << "\n\n";
+        estimator.retract_feed_z(return_z, cutter.vertfeed);
     }
 }
 
@@ -566,7 +638,8 @@ void ExcellonProcessor::millhole_one(std::ofstream &of,
 bool ExcellonProcessor::millhole(std::ofstream &of, double start_x, double start_y,
                                  double stop_x, double stop_y,
                                  Cutter const& cutter,
-                                 double holediameter) {
+                                 double holediameter,
+                                 MotionEstimator& estimator) {
     // mill a holediameter size hole in multiple steps, starting from a size
     // between min_entry and max_entry, enlarging by less than diameter_step each
     // time
@@ -581,7 +654,7 @@ bool ExcellonProcessor::millhole(std::ofstream &of, double start_x, double start
 
     if (steps <= 0) {
         // can do this in one pass
-        millhole_one(of, start_x, start_y, stop_x, stop_y, cutter, holediameter);
+        millhole_one(of, start_x, start_y, stop_x, stop_y, cutter, holediameter, estimator);
     } else {
         // adjust entry diameter and reduce step size to meet requirements
         double entry_diameter = holediameter - steps * diameter_step;
@@ -593,7 +666,7 @@ bool ExcellonProcessor::millhole(std::ofstream &of, double start_x, double start
 
         for (int step = 0; step <= steps; step++) {
             millhole_one(of, start_x, start_y, stop_x, stop_y, cutter,
-                         entry_diameter + step * diameter_step, step == steps);
+                         entry_diameter + step * diameter_step, estimator, step == steps);
         }
     }
 
@@ -602,8 +675,9 @@ bool ExcellonProcessor::millhole(std::ofstream &of, double start_x, double start
 }
 
 // milldrill holes
-void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<string>& of_name,
-                                   Cutter const& target, bool nom6, bool zchange_absolute) {
+boost::optional<MotionStats> ExcellonProcessor::export_ngc(
+    const string of_dir, const boost::optional<string>& of_name,
+    Cutter const& target, bool nom6, bool zchange_absolute) {
     unsigned int badHoles = 0;
     stringstream zchange;
 
@@ -623,7 +697,8 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
 
     // open output file
     std::ofstream of;
-    if (of_name && holes.size() > 0) {
+    const bool exporting = of_name && holes.size() > 0;
+    if (exporting) {
       auto filename = build_filename(of_dir, *of_name);
       of.open(filename);
       if (!of.is_open()) {
@@ -633,6 +708,11 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
       }
       output_manifest::add_gcode(filename, "milldrill", {{holes.front().first, target.tool_diameter}});
     }
+
+    MachineProfile profile;
+    profile.g0_horizontal_speed_ipm = target.g0_horizontal_speed;
+    profile.g0_vertical_speed_ipm = target.g0_vertical_speed;
+    MotionEstimator estimator(profile);
 
     // write header to .ngc file
     for (string s : header)
@@ -665,6 +745,9 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
        << "G01 F" << target.feed * cfactor << " (Feedrate)\n";
     if (zchange_absolute) {
        of << "G53 ";
+       estimator.rapid_z_absolute(target.zsafe);
+    } else {
+       estimator.rapid_z(target.zchange);
     }
     of << "G00 Z" << target.zchange * cfactor << " (Retract to tool change height)\n"
        << "T" << (holes.size() > 0 ? (*holes.begin()).first : 0) << "\n"
@@ -677,7 +760,18 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
        << "G04 P" << target.spinup_time << "\n"
        << "G00 Z" << target.zsafe * cfactor << "\n\n";
 
+    estimator.dwell(target.spindown_time);
+    estimator.tool_change();
+    estimator.dwell(target.spinup_time);
+    estimator.rapid_z(target.zsafe);
+
     tiling->header( of );
+
+    const bool tiled_subroutine = tileInfo.enabled && tileInfo.software != Software::CUSTOM;
+    std::vector<MotionOp> tile_ops;
+    if (tiled_subroutine) {
+      estimator.begin_recording(tile_ops);
+    }
 
     for( unsigned int i = 0; i < tileInfo.forYNum; i++ )
     {
@@ -701,13 +795,25 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
                     if (!millhole(of,
                                   get_xvalue(start_x) - xoffsetTot, get_yvalue(start_y) - yoffsetTot,
                                   get_xvalue(end_x  ) - xoffsetTot, get_yvalue(  end_y) - yoffsetTot,
-                                  target, diameter)) {
+                                  target, diameter, estimator)) {
                         ++badHoles;
                     }
                 }
             }
         }
     }
+
+    if (tiled_subroutine) {
+      estimator.end_recording();
+      tiling->replay_tile_sequence(estimator, tile_ops);
+    }
+
+    if (zchange_absolute) {
+      estimator.rapid_z_absolute(target.zsafe);
+    } else {
+      estimator.rapid_z(target.zchange);
+    }
+    estimator.dwell(target.spindown_time);
 
     tiling->footer( of );
 
@@ -721,6 +827,13 @@ void ExcellonProcessor::export_ngc(const string of_dir, const boost::optional<st
     }
 
     save_svg(bits, holes, of_dir, "milldrill");
+
+    if (exporting) {
+      const auto stats = estimator.stats();
+      cout << "(Estimated time: " << format_duration(stats.total_s) << ") ";
+      return stats;
+    }
+    return boost::none;
 }
 
 /******************************************************************************/

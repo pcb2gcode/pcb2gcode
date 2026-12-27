@@ -1,0 +1,19 @@
+{
+  "files": {
+    "milldrill.ngc": {
+      "cut_distance_mm": 173.74,
+      "cut_s": 4.1,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 164.53,
+      "plunge_s": 7.77,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 370.83,
+      "rapid_s": 9.54,
+      "retracts": 25,
+      "tool_changes": 1,
+      "total_s": 24.41
+    }
+  },
+  "total_s": 24.41
+}

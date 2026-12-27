@@ -162,6 +162,10 @@ pcb2gcode_add_test_executable(
 pcb2gcode_add_test_executable(
   mcp_server_tests
   mcp_server_tests.cpp)
+
+pcb2gcode_add_test_executable(
+  motion_estimator_tests
+  motion_estimator_tests.cpp)
 # The tools/call handler fork/execs the pcb2gcode binary; hand the tests the
 # built path so they can exercise every branch (version/help/run/unknown).
 # Python stands in for pcb2gcode when a test needs more output than a pipe holds.

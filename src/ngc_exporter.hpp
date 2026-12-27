@@ -24,14 +24,17 @@
 #define NGCEXPORTER_H
 
 #include <vector>
+#include <map>
 #include <string>
 #include <fstream>
 #include <memory>
 
+#include <boost/optional.hpp>
 #include <boost/program_options.hpp>
 
 #include "geometry.hpp"
 #include "mill.hpp"
+#include "motion_estimator.hpp"
 #include "unique_codes.hpp"
 #include "autoleveller.hpp"
 #include "common.hpp"
@@ -45,17 +48,20 @@ class NGC_Exporter {
 public:
     NGC_Exporter(Board&& board);
     void add_header(std::string);
-    void export_all(boost::program_options::variables_map&);
+    std::map<std::string, MotionStats> export_all(boost::program_options::variables_map&);
     void set_preamble(std::string);
     void set_postamble(std::string);
 
 protected:
-  void export_layer(Layer& layer, std::string of_name, boost::optional<autoleveller> leveller,
-                    double xoffset, double yoffset);
+  boost::optional<MotionStats> export_layer(
+      Layer& layer, std::string of_name, boost::optional<autoleveller> leveller,
+      double xoffset, double yoffset);
   void cutter_milling(std::ofstream& of, Cutter const& cutter, const linestring_type_fp& path,
-                      const std::vector<size_t>& bridges, const double xoffsetTot, const double yoffsetTot);
+                      const std::vector<size_t>& bridges, const double xoffsetTot, const double yoffsetTot,
+                      MotionEstimator& estimator);
   void isolation_milling(std::ofstream& of, RoutingMill const& mill, const linestring_type_fp& path,
-                         boost::optional<autoleveller>& leveller, const double xoffsetTot, const double yoffsetTot);
+                         boost::optional<autoleveller>& leveller, const double xoffsetTot, const double yoffsetTot,
+                         MotionEstimator& estimator);
 
     Board board;
     std::vector<std::string> header;

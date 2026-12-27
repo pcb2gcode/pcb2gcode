@@ -125,6 +125,11 @@ BOOST_AUTO_TEST_CASE(mcp_option) {
   BOOST_CHECK_EQUAL(get_count("pcb2gcode --mcp", "mcp"), 1);
 }
 
+BOOST_AUTO_TEST_CASE(stats_output_option) {
+  BOOST_CHECK_EQUAL(get_value<std::string>("pcb2gcode --stats-output=times.json", "stats-output"),
+                    "times.json");
+}
+
 BOOST_AUTO_TEST_CASE(unknown_options_reported_together) {
   auto error = get_check_error("pcb2gcode --safety=3 --drill-diameters=0.8");
   BOOST_CHECK_EQUAL(error.first, ERR_UNKNOWNPARAMETER);
@@ -708,6 +713,14 @@ BOOST_AUTO_TEST_CASE(dump_option_details) {
   BOOST_CHECK_EQUAL(manifest["path"], "output_file");
   BOOST_CHECK_EQUAL(manifest["file_format"], "json");
   BOOST_CHECK_EQUAL(manifest["relative_to"], "output-dir");
+  const json stats_output = find_option(dumped, "stats-output");
+  BOOST_CHECK_EQUAL(stats_output["group"], "generic");
+  BOOST_CHECK_EQUAL(stats_output["type"], "string");
+  BOOST_CHECK(stats_output["default"].is_null());
+  BOOST_CHECK_EQUAL(stats_output["used_when"], "always");
+  BOOST_CHECK_EQUAL(stats_output["path"], "output_file");
+  BOOST_CHECK_EQUAL(stats_output["file_format"], "json");
+  BOOST_CHECK_EQUAL(stats_output["relative_to"], "output-dir");
   BOOST_CHECK_EQUAL(find_option(dumped, "output-dir")["path"], "directory");
 
   BOOST_CHECK_EQUAL(find_option(dumped, "cut-infeed")["range"], (json{{"min", "0.001in"}}));

@@ -75,7 +75,7 @@ void NGC_Exporter::add_header(string header)
 /*
  */
 /******************************************************************************/
-void NGC_Exporter::export_all(boost::program_options::variables_map& options)
+std::map<std::string, MotionStats> NGC_Exporter::export_all(boost::program_options::variables_map& options)
 {
 
     bMetricinput = options["metric"].as<bool>();      //set flag for metric input
@@ -90,6 +90,7 @@ void NGC_Exporter::export_all(boost::program_options::variables_map& options)
     
     tileInfo = Tiling::generateTileInfo( options, board.get_height(), board.get_width() );
 
+    std::map<std::string, MotionStats> layer_stats;
     std::vector<std::future<void>> layer_futures;
     int layer_number = 0;
 #if PCB2GCODE_COVERAGE_DISABLE_INTERNAL_MT
@@ -100,7 +101,7 @@ void NGC_Exporter::export_all(boost::program_options::variables_map& options)
     for ( string layername : board.list_layers() )
     {
         layer_futures.push_back(std::async(multi_threaded ? std::launch::async : std::launch::deferred,
-        [this, &options, layername, outputdir, layer_number]() {
+        [this, &options, &layer_stats, layername, outputdir, layer_number]() {
           double xoffset;
           double yoffset;
           if (options["zero-start"].as<bool>()) {
@@ -134,18 +135,25 @@ void NGC_Exporter::export_all(boost::program_options::variables_map& options)
 
           std::stringstream option_name;
           option_name << layername << "-output";
-          string of_name = build_filename(outputdir, options[option_name.str()].as<string>());
+          const string relative_name = options[option_name.str()].as<string>();
+          string of_name = build_filename(outputdir, relative_name);
           {
             std::lock_guard<std::mutex> lock(export_log_mutex);
             cout << "Exporting " << layername << "... " << std::endl;
           }
-          export_layer(board.get_layer(layername), of_name, leveller, xoffset, yoffset);
+          const auto stats = export_layer(board.get_layer(layername), of_name, leveller, xoffset, yoffset);
           {
             std::lock_guard<std::mutex> lock(export_log_mutex);
+            if (stats) {
+              layer_stats[relative_name] = *stats;
+            }
             cout << "..." << layername << " DONE." << " (Height: " << board.get_height() * cfactor
                 << (bMetricoutput ? "mm" : "in") << " Width: "
-                << board.get_width() * cfactor << (bMetricoutput ? "mm" : "in")
-                << ")" << std::endl;
+                << board.get_width() * cfactor << (bMetricoutput ? "mm" : "in");
+            if (stats) {
+              cout << " Estimated time: " << format_duration(stats->total_s);
+            }
+            cout << ")" << std::endl;
             if (layername == "outline") {
               cout << "The board should be cut from the " << ( workSide(options, "cut") ? "FRONT" : "BACK" ) << " side. " << std::endl;
             }
@@ -156,6 +164,7 @@ void NGC_Exporter::export_all(boost::program_options::variables_map& options)
     for (auto& f : layer_futures) {
       f.get();
     }
+    return layer_stats;
 }
 
 /* Assume that we start at a safe height above the first point in path.  Cut
@@ -164,7 +173,8 @@ void NGC_Exporter::export_all(boost::program_options::variables_map& options)
  * to x+1 for each element in the bridges vector.  We can always assume that the
  * bridge segment and the segments on either side form a straight line. */
 void NGC_Exporter::cutter_milling(std::ofstream& of, Cutter const& cutter, const linestring_type_fp& path,
-                                  const vector<size_t>& bridges, const double xoffsetTot, const double yoffsetTot) {
+                                  const vector<size_t>& bridges, const double xoffsetTot, const double yoffsetTot,
+                                  MotionEstimator& estimator) {
   const unsigned int steps_num = cutter.stepsize == 0 ?
                                  1 :
                                  std::max(ceil(-cutter.zwork / cutter.stepsize), 1.0);
@@ -178,11 +188,15 @@ void NGC_Exporter::cutter_milling(std::ofstream& of, Cutter const& cutter, const
       of << "G00 Z" << cutter.zsafe * cfactor << " ( retract )\n";
       of << "G00 X" << ( path.begin()->x() - xoffsetTot ) * cfactor << " Y"
          << ( path.begin()->y() - yoffsetTot ) * cfactor << " ( rapid move to begin. )\n";
+      estimator.rapid_z(cutter.zsafe);
+      estimator.rapid_xy(path.begin()->x() - xoffsetTot, path.begin()->y() - yoffsetTot);
     }
 
     of << "G01 Z" << z * cfactor << " F" << cutter.vertfeed * cfactor << " ( plunge. )\n";
     of << "G04 P0 ( dwell for no time -- G64 should not smooth over this point )\n";
     of << "G01 F" << cutter.feed * cfactor << "\n";
+    estimator.plunge_z(z, cutter.vertfeed);
+    estimator.dwell(0.0);
 
     auto current_bridge = bridges.cbegin();
 
@@ -198,23 +212,29 @@ void NGC_Exporter::cutter_milling(std::ofstream& of, Cutter const& cutter, const
       if (is_bridge_cut && z < cutter.bridges_height && !in_bridge) {
         // We're about to make a bridge cut so we need to go up.
         of << "G00 Z" << cutter.bridges_height * cfactor << '\n';
+        estimator.rapid_z(cutter.bridges_height);
         in_bridge = true;
       } else if (!is_bridge_cut && in_bridge) {
         // Now plunge back down if needed.
         of << "G01 Z" << z * cfactor << " F" << cutter.vertfeed * cfactor << '\n';
         of << "G01 F" << cutter.feed * cfactor << '\n';
+        estimator.plunge_z(z, cutter.vertfeed);
         in_bridge = false;
       }
 
       // Now cut horizontally.
       of << "G01 X" << (path.at(current).x() - xoffsetTot) * cfactor
          << " Y"    << (path.at(current).y() - yoffsetTot) * cfactor << '\n';
+      estimator.cut_xy(path.at(current).x() - xoffsetTot,
+                       path.at(current).y() - yoffsetTot,
+                       cutter.feed);
     }
   }
 }
 
 void NGC_Exporter::isolation_milling(std::ofstream& of, RoutingMill const& mill, const linestring_type_fp& path,
-                                     boost::optional<autoleveller>& leveller, const double xoffsetTot, const double yoffsetTot) {
+                                     boost::optional<autoleveller>& leveller, const double xoffsetTot, const double yoffsetTot,
+                                     MotionEstimator& estimator) {
   of << "G01 F" << mill.vertfeed * cfactor << '\n';
 
   if (!mill.pre_milling_gcode.empty()) {
@@ -238,6 +258,8 @@ void NGC_Exporter::isolation_milling(std::ofstream& of, RoutingMill const& mill,
       of << "G00 Z" << mill.zsafe * cfactor << " ( retract )\n";
       of << "G00 X" << ( path.begin()->x() - xoffsetTot ) * cfactor << " Y"
          << ( path.begin()->y() - yoffsetTot ) * cfactor << " ( rapid move to begin. )\n";
+      estimator.rapid_z(mill.zsafe);
+      estimator.rapid_xy(path.begin()->x() - xoffsetTot, path.begin()->y() - yoffsetTot);
     }
 
     if (leveller) {
@@ -251,6 +273,8 @@ void NGC_Exporter::isolation_milling(std::ofstream& of, RoutingMill const& mill,
     }
     of << "G04 P0 ( dwell for no time -- G64 should not smooth over this point )\n";
     of << "G01 F" << mill.feed * cfactor << '\n';
+    estimator.plunge_z(z, mill.vertfeed);
+    estimator.dwell(0.0);
     while (iter != path.cend()) {
       if (leveller) {
         of << leveller->addChainPoint(point_type_fp((iter->x() - xoffsetTot) * cfactor,
@@ -260,6 +284,7 @@ void NGC_Exporter::isolation_milling(std::ofstream& of, RoutingMill const& mill,
         of << "G01 X" << (iter->x() - xoffsetTot) * cfactor << " Y"
            << (iter->y() - yoffsetTot) * cfactor << '\n';
       }
+      estimator.cut_xy(iter->x() - xoffsetTot, iter->y() - yoffsetTot, mill.feed);
       ++iter;
     }
   }
@@ -271,15 +296,20 @@ void NGC_Exporter::isolation_milling(std::ofstream& of, RoutingMill const& mill,
 }
 
 
-void NGC_Exporter::export_layer(Layer& layer, string of_name, boost::optional<autoleveller> leveller,
-                                double xoffset, double yoffset) {
+boost::optional<MotionStats> NGC_Exporter::export_layer(Layer& layer, string of_name, boost::optional<autoleveller> leveller,
+                                                        double xoffset, double yoffset) {
     string layername = layer.get_name();
     shared_ptr<RoutingMill> mill = layer.get_manufacturer();
     vector<pair<coordinate_type_fp, multi_linestring_type_fp>> all_toolpaths = layer.get_toolpaths();
 
     if (all_toolpaths.size() < 1) {
-      return; // Nothing to do.
+      return boost::none; // Nothing to do.
     }
+
+    MachineProfile profile;
+    profile.g0_horizontal_speed_ipm = mill->g0_horizontal_speed;
+    profile.g0_vertical_speed_ipm = mill->g0_vertical_speed;
+    MotionEstimator estimator(profile);
 
     // open output file
     std::ofstream of;
@@ -333,6 +363,7 @@ void NGC_Exporter::export_layer(Layer& layer, string of_name, boost::optional<au
     if (leveller) {
       leveller->prepareWorkarea(all_toolpaths);
       leveller->header(of);
+      leveller->estimate_probing(estimator);
     }
 
     shared_ptr<Cutter> cutter = dynamic_pointer_cast<Cutter>(mill);
@@ -385,7 +416,22 @@ void NGC_Exporter::export_layer(Layer& layer, string of_name, boost::optional<au
          << "M3 ( Spindle on clockwise. )" << endl
          << "G04 P" << mill->spinup_time << " (Wait for spindle to get up to speed)" << endl;
 
+      if (bZchangeG53) {
+        estimator.rapid_z_absolute(mill->zsafe);
+      } else {
+        estimator.rapid_z(mill->zchange);
+      }
+      estimator.dwell(mill->spindown_time);
+      estimator.tool_change();
+      estimator.dwell(mill->spinup_time);
+
       tiling.header( of );
+
+      const bool tiled_subroutine = tileInfo.enabled && tileInfo.software != Software::CUSTOM;
+      std::vector<MotionOp> tile_ops;
+      if (tiled_subroutine) {
+        estimator.begin_recording(tile_ops);
+      }
 
       for( unsigned int i = 0; i < tileInfo.forYNum; i++ ) {
         double yoffsetTot = yoffset - i * tileInfo.boardHeight;
@@ -407,17 +453,35 @@ void NGC_Exporter::export_layer(Layer& layer, string of_name, boost::optional<au
             of << "G00 Z" << mill->zsafe * cfactor << " ( retract )" << endl << endl;
             of << "G00 X" << ( path.begin()->x() - xoffsetTot ) * cfactor << " Y"
                << ( path.begin()->y() - yoffsetTot ) * cfactor << " ( rapid move to begin. )\n";
+            estimator.dwell(0.0);
+            estimator.rapid_z(mill->zsafe);
+            estimator.rapid_xy(path.begin()->x() - xoffsetTot, path.begin()->y() - yoffsetTot);
 
             /* if we're cutting, perhaps do it in multiple steps, but do isolations just once.
              * i know this is partially repetitive, but this way it's easier to read
              */
             if (cutter) {
-              cutter_milling(of, *cutter, path, all_bridges[path_index], xoffsetTot, yoffsetTot);
+              cutter_milling(of, *cutter, path, all_bridges[path_index], xoffsetTot, yoffsetTot, estimator);
             } else {
-              isolation_milling(of, *mill, path, leveller, xoffsetTot, yoffsetTot);
+              isolation_milling(of, *mill, path, leveller, xoffsetTot, yoffsetTot, estimator);
             }
           }
         }
+      }
+
+      if (tiled_subroutine) {
+        estimator.end_recording();
+        tiling.replay_tile_sequence(estimator, tile_ops);
+      }
+
+      if (toolpaths_index == all_toolpaths.size() - 1) {
+        estimator.dwell(0.0);
+        if (bZchangeG53) {
+          estimator.rapid_z_absolute(mill->zsafe);
+        } else {
+          estimator.rapid_z(mill->zchange);
+        }
+        estimator.dwell(mill->spindown_time);
       }
 
       tiling.footer( of );
@@ -430,6 +494,7 @@ void NGC_Exporter::export_layer(Layer& layer, string of_name, boost::optional<au
 
 
     of.close();
+    return estimator.stats();
 }
 
 /******************************************************************************/

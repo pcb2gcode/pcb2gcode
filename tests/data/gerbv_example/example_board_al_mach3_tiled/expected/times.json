@@ -1,0 +1,47 @@
+{
+  "files": {
+    "back.ngc": {
+      "cut_distance_mm": 1465.0,
+      "cut_s": 9.61,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 146.3,
+      "plunge_s": 1.92,
+      "probe_distance_mm": 207.26,
+      "probe_s": 207.26,
+      "rapid_distance_mm": 4466.51,
+      "rapid_s": 114.2,
+      "retracts": 48,
+      "tool_changes": 1,
+      "total_s": 335.99
+    },
+    "front.ngc": {
+      "cut_distance_mm": 1343.24,
+      "cut_s": 8.81,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 128.02,
+      "plunge_s": 1.68,
+      "probe_distance_mm": 241.81,
+      "probe_s": 241.81,
+      "rapid_distance_mm": 3626.56,
+      "rapid_s": 94.03,
+      "retracts": 42,
+      "tool_changes": 1,
+      "total_s": 349.33
+    },
+    "outline.ngc": {
+      "cut_distance_mm": 990.23,
+      "cut_s": 23.39,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 12.97,
+      "plunge_s": 0.61,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 1422.17,
+      "rapid_s": 34.91,
+      "retracts": 6,
+      "tool_changes": 1,
+      "total_s": 61.92
+    }
+  },
+  "total_s": 747.24
+}

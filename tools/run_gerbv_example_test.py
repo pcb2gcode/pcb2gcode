@@ -33,6 +33,7 @@ from __future__ import print_function
 
 import argparse
 import filecmp
+import json
 import os
 import re
 import shlex
@@ -55,6 +56,13 @@ def _sanitize_for_path(s):
 def _pcb2gcode_args_include_output_dir(extra_args):
     for arg in extra_args:
         if arg == "--output-dir" or arg.startswith("--output-dir="):
+            return True
+    return False
+
+
+def _pcb2gcode_args_include_stats_output(extra_args):
+    for arg in extra_args:
+        if arg == "--stats-output" or arg.startswith("--stats-output="):
             return True
     return False
 
@@ -90,6 +98,73 @@ def _print_regenerate_command_hint(input_dir, binary, pcb2gcode_args):
         "To regenerate expected/ output, run from the repository root:\n  " + line,
         file=sys.stderr,
     )
+
+
+def _print_times_diff(expected_path, actual_path):
+    """If expected and actual times.json both exist and differ, print a concise delta."""
+    exp_file = os.path.join(expected_path, "times.json")
+    act_file = os.path.join(actual_path, "times.json")
+    if not os.path.isfile(exp_file) or not os.path.isfile(act_file):
+        return
+    if filecmp.cmp(exp_file, act_file, shallow=False):
+        return
+    try:
+        with open(exp_file, "r", encoding="utf-8") as f:
+            exp_data = json.load(f)
+        with open(act_file, "r", encoding="utf-8") as f:
+            act_data = json.load(f)
+    except (OSError, ValueError):
+        return
+
+    exp_files = exp_data.get("files", {})
+    act_files = act_data.get("files", {})
+    all_names = sorted(set(exp_files.keys()) | set(act_files.keys()))
+
+    print("Execution time changes (times.json):", file=sys.stderr)
+    for name in all_names:
+        old = exp_files.get(name)
+        new = act_files.get(name)
+        if old == new:
+            continue
+        if old is None:
+            print("  %s: (new) %.2fs" % (name, new.get("total_s", 0.0)), file=sys.stderr)
+            continue
+        if new is None:
+            print("  %s: %.2fs -> (removed)" % (name, old.get("total_s", 0.0)), file=sys.stderr)
+            continue
+        old_t = old.get("total_s", 0.0)
+        new_t = new.get("total_s", 0.0)
+        delta = new_t - old_t
+        pct = (", %+.1f%%" % (100.0 * delta / old_t)) if old_t > 0 else ""
+        parts = []
+        for key, label in (
+            ("cut_s", "cut"),
+            ("rapid_s", "rapid"),
+            ("plunge_s", "plunge"),
+            ("probe_s", "probe"),
+            ("dwell_s", "dwell"),
+        ):
+            d = new.get(key, 0.0) - old.get(key, 0.0)
+            if abs(d) >= 0.005:
+                parts.append("%s: %+.2fs" % (label, d))
+        dr = new.get("retracts", 0) - old.get("retracts", 0)
+        if dr != 0:
+            parts.append("retracts: %+d" % dr)
+        detail = (" [%s]" % ", ".join(parts)) if parts else ""
+        print(
+            "  %s: %.2fs -> %.2fs (%+.2fs%s)%s" % (name, old_t, new_t, delta, pct, detail),
+            file=sys.stderr,
+        )
+
+    old_total = exp_data.get("total_s", 0.0)
+    new_total = act_data.get("total_s", 0.0)
+    if old_total != new_total:
+        delta = new_total - old_total
+        pct = (", %+.1f%%" % (100.0 * delta / old_total)) if old_total > 0 else ""
+        print(
+            "  TOTAL: %.2fs -> %.2fs (%+.2fs%s)" % (old_total, new_total, delta, pct),
+            file=sys.stderr,
+        )
 
 
 def compare_directories(left, right):
@@ -171,6 +246,14 @@ def main():
             effective_out = out
             cmd = [binary] + extra + ["--output-dir", out]
 
+        injected_stats = (
+            args.expected_exit_code == 0
+            and not missing_expected
+            and not _pcb2gcode_args_include_stats_output(extra)
+        )
+        if injected_stats:
+            cmd += ["--stats-output", "times.json"]
+
         print("Running {}".format(" ".join("'{}'".format(x) for x in cmd)), file=sys.stderr)
         proc = subprocess.run(
             cmd,
@@ -192,7 +275,9 @@ def main():
         if args.expected_exit_code != 0:
             return 0
 
-        manifest_problems = check_manifest(effective_out)
+        manifest_problems = check_manifest(
+            effective_out, ignored=("times.json",) if injected_stats else ()
+        )
         for problem in manifest_problems:
             print(problem, file=sys.stderr)
         if manifest_problems:
@@ -220,6 +305,7 @@ def main():
                 shutil.rmtree(expected_path, ignore_errors=True)
                 shutil.copytree(effective_out, expected_path)
                 return 0
+            _print_times_diff(expected_path, effective_out)
             _print_regenerate_command_hint(
                 args.input_dir, args.pcb2gcode_binary, args.pcb2gcode_arg
             )

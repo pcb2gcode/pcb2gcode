@@ -1,0 +1,33 @@
+{
+  "files": {
+    "drill.ngc": {
+      "cut_distance_mm": 0.0,
+      "cut_s": 0.0,
+      "dwell_s": 9.0,
+      "plunge_distance_mm": 16.25,
+      "plunge_s": 9.75,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 258.49,
+      "rapid_s": 7.59,
+      "retracts": 5,
+      "tool_changes": 4,
+      "total_s": 26.34
+    },
+    "milldrill.ngc": {
+      "cut_distance_mm": 89.21,
+      "cut_s": 8.92,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 24.33,
+      "plunge_s": 4.87,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 195.75,
+      "rapid_s": 4.6,
+      "retracts": 6,
+      "tool_changes": 1,
+      "total_s": 21.39
+    }
+  },
+  "total_s": 47.72
+}
