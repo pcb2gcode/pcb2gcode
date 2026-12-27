@@ -1,18 +1,18 @@
 {
   "files": {
     "back.ngc": {
-      "cut_distance_mm": 758.78,
-      "cut_s": 1792.39,
+      "cut_distance_mm": 734.8,
+      "cut_s": 1735.74,
       "dwell_s": 5.0,
       "plunge_distance_mm": 106.68,
       "plunge_s": 504.0,
       "probe_distance_mm": 0.0,
       "probe_s": 0.0,
-      "rapid_distance_mm": 533.08,
-      "rapid_s": 16.72,
+      "rapid_distance_mm": 522.46,
+      "rapid_s": 16.59,
       "retracts": 35,
       "tool_changes": 2,
-      "total_s": 2318.11
+      "total_s": 2261.33
     },
     "milldrill.ngc": {
       "cut_distance_mm": 239.13,
@@ -43,5 +43,5 @@
       "total_s": 12.6
     }
   },
-  "total_s": 2356.65
+  "total_s": 2299.86
 }

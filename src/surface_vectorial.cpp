@@ -903,7 +903,7 @@ vector<pair<linestring_type_fp, bool>> Surface_vectorial::final_path_finder(
       connections.push_back({bg::distance(path1.first.back(), path2.first.front()),
                              path1.first.back(), path2.first.front(), i, j});
       connections.push_back({bg::distance(path1.first.front(), path2.first.back()),
-                             path1.first.back(), path2.first.front(), i, j});
+                             path1.first.front(), path2.first.back(), i, j});
       if (path1.second) {
         // path1 is reversible so we can connect from the front of it.
         connections.push_back({bg::distance(path1.first.front(), path2.first.front()),
