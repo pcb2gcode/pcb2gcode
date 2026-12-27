@@ -169,4 +169,75 @@ BOOST_AUTO_TEST_CASE(full_eulerian_paths_uses_g0_horizontal_speed_for_backtrack)
   BOOST_CHECK_EQUAL(res_bt.size(), 1);
 }
 
+BOOST_AUTO_TEST_CASE(final_path_finder_front_to_front_when_only_path2_reversible) {
+  TestSurface surface;
+  const path_finding::PathFindingSurface pfs(boost::none, multi_polygon_type_fp(), 0.001);
+  auto mill = make_test_isolator(true);
+  mill->vertfeed = 10.0;
+  mill->zsafe = 0.02;
+  // path1 is directional: (0, 0.02) -> (1, 0.5)
+  // path2 is reversible:  (0, 0.0) <-> (1, 0.0)
+  // Only front-to-front ((0, 0.02) to (0, 0.0), 0.02 in) is within max_g1_distance (~0.036 in).
+  vector<pair<linestring_type_fp, bool>> toolpaths{
+      {{{0, 0.02}, {1, 0.5}}, false},
+      {{{0, 0.0}, {1, 0.0}}, true},
+  };
+
+  auto bridges = surface.final_path_finder(*mill, pfs, toolpaths);
+  BOOST_REQUIRE_EQUAL(bridges.size(), 1);
+  linestring_type_fp expected_bridge{{0, 0.02}, {0, 0.0}};
+  BOOST_CHECK_EQUAL(bridges[0].first, expected_bridge);
+
+  auto combined = surface.post_process_toolpath(
+      mill, boost::make_optional(&pfs), toolpaths);
+  BOOST_REQUIRE_EQUAL(combined.size(), 1);
+  // path2 reverses to (1,0)->(0,0), bridges to (0,0.02), and preserves path1's direction -> (1,0.5).
+  linestring_type_fp expected_combined{{1, 0.0}, {0, 0.0}, {0, 0.02}, {1, 0.5}};
+  BOOST_CHECK_EQUAL(combined[0], expected_combined);
+}
+
+BOOST_AUTO_TEST_CASE(final_path_finder_back_to_back_when_only_path1_reversible) {
+  TestSurface surface;
+  const path_finding::PathFindingSurface pfs(boost::none, multi_polygon_type_fp(), 0.001);
+  auto mill = make_test_isolator(true);
+  mill->vertfeed = 10.0;
+  mill->zsafe = 0.02;
+  // path1 is reversible:  (0, 0.5) <-> (1, 0.02)
+  // path2 is directional: (0, 0.0)  -> (1, 0.0)
+  // Only back-to-back ((1, 0.02) to (1, 0.0), 0.02 in) is within max_g1_distance (~0.036 in).
+  vector<pair<linestring_type_fp, bool>> toolpaths{
+      {{{0, 0.5}, {1, 0.02}}, true},
+      {{{0, 0.0}, {1, 0.0}}, false},
+  };
+
+  auto bridges = surface.final_path_finder(*mill, pfs, toolpaths);
+  BOOST_REQUIRE_EQUAL(bridges.size(), 1);
+  linestring_type_fp expected_bridge{{1, 0.02}, {1, 0.0}};
+  BOOST_CHECK_EQUAL(bridges[0].first, expected_bridge);
+
+  auto combined = surface.post_process_toolpath(
+      mill, boost::make_optional(&pfs), toolpaths);
+  BOOST_REQUIRE_EQUAL(combined.size(), 1);
+  // path2 keeps direction (0,0)->(1,0), bridges to (1,0.02), and path1 reverses -> (0,0.5).
+  linestring_type_fp expected_combined{{0, 0.0}, {1, 0.0}, {1, 0.02}, {0, 0.5}};
+  BOOST_CHECK_EQUAL(combined[0], expected_combined);
+}
+
+BOOST_AUTO_TEST_CASE(final_path_finder_no_front_to_front_when_both_directional) {
+  TestSurface surface;
+  const path_finding::PathFindingSurface pfs(boost::none, multi_polygon_type_fp(), 0.001);
+  auto mill = make_test_isolator(true);
+  mill->vertfeed = 10.0;
+  mill->zsafe = 0.02;
+  // Both directional: front-to-front is 0.02 in apart, but connecting two starts cannot
+  // form a single directional path without violating feed direction.
+  vector<pair<linestring_type_fp, bool>> toolpaths{
+      {{{0, 0.02}, {1, 0.5}}, false},
+      {{{0, 0.0}, {1, 0.0}}, false},
+  };
+
+  auto bridges = surface.final_path_finder(*mill, pfs, toolpaths);
+  BOOST_CHECK(bridges.empty());
+}
+
 BOOST_AUTO_TEST_SUITE_END()

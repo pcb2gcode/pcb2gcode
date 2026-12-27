@@ -854,13 +854,27 @@ G01 X-0.22313 Y0.15587
 G04 P0 ( dwell for no time -- G64 should not smooth over this point )
 G00 Z0.08000 ( retract )
 
-G00 X-0.04192 Y0.42394 ( rapid move to begin. )
+G00 X-0.21002 Y0.55195 ( rapid move to begin. )
 G01 F0.50000
 ( Mill infeed pass 1/1 )
 G01 Z-0.04000
 G04 P0 ( dwell for no time -- G64 should not smooth over this point )
 G01 F1.00000
-G01 X-0.04192 Y0.42394
+G01 X-0.21002 Y0.55195
+G01 X-0.20995 Y0.55212
+G01 X-0.21002 Y0.55195
+G01 X-0.19702 Y0.54435
+G01 X-0.20844 Y0.55576
+G01 X-0.22459 Y0.55577
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G00 Z0.08000 ( retract )
+
+G00 X-0.04192 Y0.60480 ( rapid move to begin. )
+G01 F0.50000
+( Mill infeed pass 1/1 )
+G01 Z-0.04000
+G04 P0 ( dwell for no time -- G64 should not smooth over this point )
+G01 F1.00000
 G01 X-0.04192 Y0.60480
 G01 X-0.04254 Y0.60542
 G01 X-0.04585 Y0.54251
@@ -886,21 +900,6 @@ G01 X-0.13306 Y0.62974
 G04 P0 ( dwell for no time -- G64 should not smooth over this point )
 G00 Z0.08000 ( retract )
 
-G00 X-0.21002 Y0.55195 ( rapid move to begin. )
-G01 F0.50000
-( Mill infeed pass 1/1 )
-G01 Z-0.04000
-G04 P0 ( dwell for no time -- G64 should not smooth over this point )
-G01 F1.00000
-G01 X-0.21002 Y0.55195
-G01 X-0.20995 Y0.55212
-G01 X-0.21002 Y0.55195
-G01 X-0.19702 Y0.54435
-G01 X-0.20844 Y0.55576
-G01 X-0.22459 Y0.55577
-G04 P0 ( dwell for no time -- G64 should not smooth over this point )
-G00 Z0.08000 ( retract )
-
 G00 X-0.04162 Y0.60493 ( rapid move to begin. )
 G01 F0.50000
 ( Mill infeed pass 1/1 )
@@ -909,20 +908,21 @@ G04 P0 ( dwell for no time -- G64 should not smooth over this point )
 G01 F1.00000
 G01 X-0.04162 Y0.60493
 G01 X-0.04192 Y0.60480
-G01 X-0.04254 Y0.60542
+G01 X-0.04192 Y0.42394
 G01 X-0.08126 Y0.45583
 G01 X-0.07898 Y0.45825
 G01 X-0.07610 Y0.46274
 G01 X-0.07428 Y0.46720
-G01 X-0.07320 Y0.47265
-G01 X-0.07317 Y0.47741
-G01 X-0.07421 Y0.48295
+G01 X-0.07335 Y0.47150
+G01 X-0.07318 Y0.47303
+G01 X-0.07321 Y0.47780
+G01 X-0.07433 Y0.48335
 G01 X-0.07635 Y0.48816
-G01 X-0.07898 Y0.49214
+G01 X-0.07946 Y0.49273
 G01 X-0.10478 Y0.51812
 G01 X-0.15506 Y0.56288
 G01 X-0.18386 Y0.59172
-G01 X-0.18730 Y0.59455
+G01 X-0.18693 Y0.59430
 G01 X-0.19011 Y0.59619
 G01 X-0.19317 Y0.59743
 G01 X-0.19596 Y0.59815
