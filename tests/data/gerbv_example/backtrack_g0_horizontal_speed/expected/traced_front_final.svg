@@ -7,6 +7,8 @@
 <svg width="7634.65" height="1587.4" viewBox="0 0 1590.55 330.709" version="1.1"
 xmlns="http://www.w3.org/2000/svg"
 xmlns:xlink="http://www.w3.org/1999/xlink">
-<polyline points="480.314,334.645 480.314,-3.93535 1110.23,-3.93535 1110.23,334.645 1110.23,-3.93535 1594.49,-3.93535 1594.49,334.645 -3.93598,334.645 -3.93598,-3.93535 480.314,-3.93535" style="stroke:rgb(33,1,197);stroke-width:7.874016;fill:none;stroke-opacity:0.5;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
-<polyline points="480.314,334.645 480.314,-3.93535 1110.23,-3.93535 1110.23,334.645 1110.23,-3.93535 1594.49,-3.93535 1594.49,334.645 -3.93598,334.645 -3.93598,-3.93535 480.314,-3.93535" style="stroke:rgb(0,0,0);stroke-width:1px;fill:none;stroke-opacity:1;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
+<polyline points="480.314,-3.93535 480.314,334.645 -3.93598,334.645 -3.93598,-3.93535 1594.49,-3.93535 1594.49,334.645 480.314,334.645" style="stroke:rgb(33,1,197);stroke-width:7.874016;fill:none;stroke-opacity:0.5;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
+<polyline points="480.314,-3.93535 480.314,334.645 -3.93598,334.645 -3.93598,-3.93535 1594.49,-3.93535 1594.49,334.645 480.314,334.645" style="stroke:rgb(0,0,0);stroke-width:1px;fill:none;stroke-opacity:1;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
+<polyline points="1110.23,334.645 1110.23,-3.93535" style="stroke:rgb(33,1,197);stroke-width:7.874016;fill:none;stroke-opacity:0.5;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
+<polyline points="1110.23,334.645 1110.23,-3.93535" style="stroke:rgb(0,0,0);stroke-width:1px;fill:none;stroke-opacity:1;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
 </svg>

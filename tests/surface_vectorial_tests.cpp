@@ -45,6 +45,23 @@ std::shared_ptr<Isolator> make_test_isolator(bool eulerian_paths) {
   return mill;
 }
 
+// Rectangle divided into 3 cells by two vertical walls of length 1 in, giving
+// 4 odd-degree vertices at (1,0), (1,1), (2,0), (2,1).
+vector<pair<linestring_type_fp, bool>> three_cell_grid() {
+  return {
+      {{{0, 0}, {1, 0}}, true},
+      {{{1, 0}, {2, 0}}, true},
+      {{{2, 0}, {3, 0}}, true},
+      {{{0, 1}, {1, 1}}, true},
+      {{{1, 1}, {2, 1}}, true},
+      {{{2, 1}, {3, 1}}, true},
+      {{{0, 0}, {0, 1}}, true},
+      {{{1, 0}, {1, 1}}, true},
+      {{{2, 0}, {2, 1}}, true},
+      {{{3, 0}, {3, 1}}, true},
+  };
+}
+
 }  // namespace
 
 BOOST_AUTO_TEST_SUITE(surface_vectorial_tests)
@@ -120,6 +137,36 @@ BOOST_AUTO_TEST_CASE(final_path_finder_prefers_shorter_front_to_back_connection)
   BOOST_REQUIRE_EQUAL(bridges.size(), 1);
   linestring_type_fp expected_bridge{{0, 0.01}, {0, 0.0}};
   BOOST_CHECK_EQUAL(bridges[0].first, expected_bridge);
+}
+
+BOOST_AUTO_TEST_CASE(full_eulerian_paths_uses_g0_horizontal_speed_for_backtrack) {
+  TestSurface surface;
+  auto grid = three_cell_grid();
+
+  // Horizontal rapid is fast (100 in/min) while vertical rapid is slow (5 in/min).
+  // Retract + rapid + plunge = 0.02/5 + 1/100 + 0.02/100 = 0.0142 min, which is
+  // faster than retracing 1 in at 10 in/min (0.1 min), so it must NOT backtrack.
+  auto fast_horiz = make_test_isolator(true);
+  fast_horiz->vertfeed = 100.0;
+  fast_horiz->zsafe = 0.01;
+  fast_horiz->g0_vertical_speed = 5.0;
+  fast_horiz->g0_horizontal_speed = 100.0;
+  fast_horiz->path_finding_limit = 0;
+  auto res_no_bt = surface.post_process_toolpath(fast_horiz, boost::none, grid);
+  BOOST_CHECK_EQUAL(res_no_bt.size(), 2);
+
+  // Horizontal rapid is slow (5 in/min) while vertical rapid is fast (100 in/min).
+  // Retract + rapid + plunge = 0.02/100 + 1/5 + 0.02/100 = 0.2004 min, which is
+  // slower than retracing 1 in at 10 in/min (0.1 min), so it SHOULD backtrack
+  // and merge into a single path.
+  auto slow_horiz = make_test_isolator(true);
+  slow_horiz->vertfeed = 100.0;
+  slow_horiz->zsafe = 0.01;
+  slow_horiz->g0_vertical_speed = 100.0;
+  slow_horiz->g0_horizontal_speed = 5.0;
+  slow_horiz->path_finding_limit = 0;
+  auto res_bt = surface.post_process_toolpath(slow_horiz, boost::none, grid);
+  BOOST_CHECK_EQUAL(res_bt.size(), 1);
 }
 
 BOOST_AUTO_TEST_SUITE_END()
