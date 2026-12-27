@@ -259,7 +259,7 @@ vector<pair<linestring_type_fp, bool>> full_eulerian_paths(
       toolpath1,
       mill.feed,
       (mill.zsafe - mill.zwork) / mill.g0_vertical_speed,
-      mill.g0_vertical_speed,
+      mill.g0_horizontal_speed,
       (mill.zsafe - mill.zwork) / mill.vertfeed,
       mill.backtrack);
   for (const auto& p : paths_to_add) {

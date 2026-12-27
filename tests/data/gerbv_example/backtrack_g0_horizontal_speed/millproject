@@ -1,0 +1,16 @@
+front=front.gbr
+metric=true
+metricoutput=true
+zsafe=0.2mm
+zwork=-0.1mm
+zchange=10mm
+mill-feed=100mm/min
+mill-vertfeed=1000mm/min
+g0-vertical-speed=50mm/min
+g0-horizontal-speed=1000mm/min
+mill-speed=24000rpm
+mill-diameters=0.1mm
+tolerance=0.01mm
+voronoi=true
+eulerian-paths=true
+path-finding-limit=0

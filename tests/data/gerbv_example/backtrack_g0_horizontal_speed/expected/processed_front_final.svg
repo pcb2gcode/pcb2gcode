@@ -1,0 +1,20 @@
+<?xml version="1.0" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- original:
+<svg width="76.3465" height="15.874" viewBox="0 0 1590.55 330.709" version="1.1"
+-->
+<svg width="7634.65" height="1587.4" viewBox="0 0 1590.55 330.709" version="1.1"
+xmlns="http://www.w3.org/2000/svg"
+xmlns:xlink="http://www.w3.org/1999/xlink">
+<g fill-rule="evenodd"><path d="M 480.314,5.68434e-14 L 480.314,330.709 L 2.84217e-14,330.709 L 2.84217e-14,0 L 480.314,5.68434e-14 z " style="fill-opacity:0.200000;fill:rgb(33,1,197);"/></g>
+<g fill-rule="evenodd"><path d="M 480.314,0 L 1110.24,0 L 1110.24,330.709 L 480.314,330.709 L 480.314,0 z " style="fill-opacity:0.200000;fill:rgb(79,209,208);"/></g>
+<g fill-rule="evenodd"><path d="M 1110.24,0 L 1590.55,0 L 1590.55,330.709 L 1110.24,330.709 L 1110.24,0 z " style="fill-opacity:0.200000;fill:rgb(26,178,37);"/></g>
+<polyline points="480.314,-3.93535 480.314,334.645 -3.93598,334.645 -3.93598,-3.93535 1594.49,-3.93535 1594.49,334.645 480.314,334.645" style="stroke:rgb(33,1,197);stroke-width:7.874016;fill:none;stroke-opacity:0.5;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
+<polyline points="480.314,-3.93535 480.314,334.645 -3.93598,334.645 -3.93598,-3.93535 1594.49,-3.93535 1594.49,334.645 480.314,334.645" style="stroke:rgb(0,0,0);stroke-width:1px;fill:none;stroke-opacity:1;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
+<polyline points="1110.23,334.645 1110.23,-3.93535" style="stroke:rgb(33,1,197);stroke-width:7.874016;fill:none;stroke-opacity:0.5;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
+<polyline points="1110.23,334.645 1110.23,-3.93535" style="stroke:rgb(0,0,0);stroke-width:1px;fill:none;stroke-opacity:1;stroke-linecap:round;stroke-linejoin:round;;fill:none"/>
+<g fill-rule="evenodd"><path d="M 7.87402,322.835 L 7.87402,7.87402 L 322.835,7.87402 L 322.835,322.835 L 7.87402,322.835 z " style="fill-opacity:1.000000;fill:rgb(33,1,197);stroke:rgb(0,0,0);stroke-width:2"/></g>
+<g fill-rule="evenodd"><path d="M 637.795,322.835 L 637.795,7.87402 L 952.756,7.87402 L 952.756,322.835 L 637.795,322.835 z " style="fill-opacity:1.000000;fill:rgb(79,209,208);stroke:rgb(0,0,0);stroke-width:2"/></g>
+<g fill-rule="evenodd"><path d="M 1267.72,322.835 L 1267.72,7.87402 L 1582.68,7.87402 L 1582.68,322.835 L 1267.72,322.835 z " style="fill-opacity:1.000000;fill:rgb(26,178,37);stroke:rgb(0,0,0);stroke-width:2"/></g>
+</svg>
