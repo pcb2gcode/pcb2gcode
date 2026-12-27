@@ -1,0 +1,61 @@
+{
+  "files": {
+    "back.ngc": {
+      "cut_distance_mm": 3362.55,
+      "cut_s": 22.06,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 146.3,
+      "plunge_s": 1.92,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 1048.32,
+      "rapid_s": 26.89,
+      "retracts": 48,
+      "tool_changes": 1,
+      "total_s": 53.88
+    },
+    "front.ngc": {
+      "cut_distance_mm": 3362.55,
+      "cut_s": 22.06,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 146.3,
+      "plunge_s": 1.92,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 964.32,
+      "rapid_s": 25.09,
+      "retracts": 48,
+      "tool_changes": 1,
+      "total_s": 52.07
+    },
+    "milldrill.ngc": {
+      "cut_distance_mm": 1434.77,
+      "cut_s": 33.89,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 929.6,
+      "plunge_s": 43.92,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 1690.88,
+      "rapid_s": 37.0,
+      "retracts": 150,
+      "tool_changes": 1,
+      "total_s": 117.81
+    },
+    "outline.ngc": {
+      "cut_distance_mm": 6811.95,
+      "cut_s": 160.91,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 486.17,
+      "plunge_s": 22.97,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 924.03,
+      "rapid_s": 34.34,
+      "retracts": 174,
+      "tool_changes": 1,
+      "total_s": 221.22
+    }
+  },
+  "total_s": 444.98
+}

@@ -177,6 +177,7 @@ set(PCB2GCODE_MAIN_SOURCES
     main.cpp
     mcp_server.cpp
     merge_near_points.cpp
+    motion_estimator.cpp
     ngc_exporter.cpp
     option_metadata.cpp
     options.cpp

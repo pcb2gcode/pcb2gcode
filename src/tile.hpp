@@ -21,12 +21,14 @@
 #define TILE_H
 
 #include <fstream>
+#include <vector>
 #include <boost/program_options.hpp>
 #include <boost/algorithm/string.hpp>
 
 #include "common.hpp"
 #include "unique_codes.hpp"
 #include "geometry.hpp"
+#include "motion_estimator.hpp"
 
 class Tiling
 {
@@ -46,6 +48,7 @@ public:
     Tiling( TileInfo tileInfo, double cfactor, int tilevar );
     void header( std::ofstream &of );
     void footer( std::ofstream &of );
+    void replay_tile_sequence( MotionEstimator &estimator, const std::vector<MotionOp> &body ) const;
     static TileInfo generateTileInfo( const boost::program_options::variables_map& options,
                                       coordinate_type_fp boardHeight, coordinate_type_fp boardWidth );
 

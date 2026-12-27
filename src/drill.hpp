@@ -38,6 +38,7 @@ class drill_exception: virtual std::exception, virtual boost::exception
 };
 
 #include "mill.hpp"
+#include "motion_estimator.hpp"
 #include "tile.hpp"
 #include "unique_codes.hpp"
 #include "units.hpp"
@@ -80,10 +81,12 @@ public:
     void set_preamble(std::string);
     void set_postamble(std::string);
     linestring_type_fp line_to_holes(const linestring_type_fp& line, double drill_diameter);
-    void export_ngc(const std::string of_dir, const boost::optional<std::string>& of_name,
-                    Driller const& target, bool onedrill, bool nog81, bool nom6, bool zchange_absolute);
-    void export_ngc(const std::string of_dir, const boost::optional<std::string>& of_name,
-                    Cutter const& target, bool nom6, bool zchange_absolute);
+    boost::optional<MotionStats> export_ngc(
+        const std::string of_dir, const boost::optional<std::string>& of_name,
+        Driller const& target, bool onedrill, bool nog81, bool nom6, bool zchange_absolute);
+    boost::optional<MotionStats> export_ngc(
+        const std::string of_dir, const boost::optional<std::string>& of_name,
+        Cutter const& target, bool nom6, bool zchange_absolute);
 
     std::map<int, drillbit> get_bits();
     std::map<int, multi_linestring_type_fp> get_holes();
@@ -100,11 +103,13 @@ private:
                       double start_x, double start_y,
                       double stop_x, double stop_y,
                       Cutter const& cutter, double holediameter,
+                      MotionEstimator& estimator,
                       bool last_pass = true);
     bool millhole(std::ofstream &of,
                   double start_x, double start_y,
                   double stop_x, double stop_y,
-                  Cutter const& cutter, double holediameter);
+                  Cutter const& cutter, double holediameter,
+                  MotionEstimator& estimator);
     double get_xvalue(double);
     double get_yvalue(double);
     std::string drill_to_string(drillbit drillbit);

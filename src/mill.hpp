@@ -44,6 +44,8 @@ class Mill {
   bool backside;
   double spinup_time;
   double spindown_time;
+  double g0_vertical_speed;
+  double g0_horizontal_speed;
   std::string pre_milling_gcode;
   std::string post_milling_gcode;
 };
@@ -57,8 +59,6 @@ class RoutingMill: public Mill {
   double optimise;
   bool eulerian_paths;
   size_t path_finding_limit;
-  double g0_vertical_speed;
-  double g0_horizontal_speed;
   double backtrack;
   double stepsize;
   double offset;  // Stay away from the traces by this amount.

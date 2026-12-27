@@ -57,7 +57,7 @@ def _entry_problems(entry):
     return []
 
 
-def check_manifest(directory, manifest_name="manifest.json"):
+def check_manifest(directory, manifest_name="manifest.json", ignored=()):
     """Return a list of problems with directory/manifest_name, if it exists."""
     manifest_path = os.path.join(directory, manifest_name)
     if not os.path.isfile(manifest_path):
@@ -74,11 +74,12 @@ def check_manifest(directory, manifest_name="manifest.json"):
                         for p in _entry_problems(entry))
     if len(listed) != len(set(listed)):
         problems.append(manifest_path + ": a path is listed more than once")
+    skip = set(ignored) | {manifest_name}
     on_disk = set()
     for root, _, files in os.walk(directory):
         for name in files:
             path = os.path.relpath(os.path.join(root, name), directory).replace(os.sep, "/")
-            if path != manifest_name:
+            if path not in skip:
                 on_disk.add(path)
     for path in sorted(on_disk - set(listed)):
         problems.append("{}: missing {}".format(manifest_path, path))

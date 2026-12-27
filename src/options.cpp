@@ -77,6 +77,7 @@ const std::map<string, OptionDetails>& option_details() {
     {"tolerance", OptionDetails().note("0.0004in, or --g64 if it's given")},
     {"output-dir", OptionDetails().directory().note("empty: the working directory")},
     {"manifest", OptionDetails().output("json")},
+    {"stats-output", OptionDetails().output("json")},
     {"preamble-text", OptionDetails().input("text")},
     {"preamble", OptionDetails().input("gcode")},
     {"postamble", OptionDetails().input("gcode")},
@@ -810,6 +811,7 @@ options::options()
        ("tolerance", po::value<Length>(), "maximum toolpath tolerance (default is 0.0004in)")
        ("nog64", po::value<bool>()->default_value(false)->implicit_value(true), "do not set an explicit g64")
        ("output-dir", po::value<string>()->default_value(""), "output directory")
+       ("stats-output", po::value<string>(), "write JSON execution-time and distance statistics for exported G-code files to this path")
        ("basename", po::value<string>(), "prefix for default output file names")
        ("manifest", po::value<string>(), "output file for a JSON list of all the files written, for GUIs and scripts")
        ("preamble-text", po::value<string>(), "preamble text file, inserted at the very beginning as a comment.")

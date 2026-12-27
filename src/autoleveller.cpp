@@ -67,6 +67,9 @@ autoleveller::autoleveller( const boost::program_options::variables_map &options
     setZZeroCustom( options["al-setzzero"].as<string>() ),
     XProbeDistRequired( options["al-x"].as<Length>().asInch(input_unitconv) * output_unitconv ),
     YProbeDistRequired( options["al-y"].as<Length>().asInch(input_unitconv) * output_unitconv ),
+    zprobe_in( options["zsafe"].as<Length>().asInch(input_unitconv) ),
+    zsafe_in( options["zsafe"].as<Length>().asInch(input_unitconv) ),
+    feedrate_ipm( options["al-probefeed"].as<Velocity>().asInchPerMinute(input_unitconv) ),
     zprobe( str( format("%.3f") % ( options["zsafe"].as<Length>().asInch(input_unitconv) * output_unitconv ) ) ),
     zsafe( str( format("%.3f") % ( options["zsafe"].as<Length>().asInch(input_unitconv) * output_unitconv) ) ),
     zfail( str( format("%.3f") % ( options["metricoutput"].as<bool>() ? FIXED_FAIL_DEPTH_MM : FIXED_FAIL_DEPTH_IN ) ) ),
@@ -233,6 +236,39 @@ void autoleveller::header(std::ofstream &of) {
     of << "( Probing has ended, each Z-coordinate will be corrected with a bilinear interpolation )\n";
     of << probeOff << '\n';
     of << '\n';
+}
+
+void autoleveller::estimate_probing(MotionEstimator &estimator) const {
+    estimator.rapid_z(zsafe_in);
+    estimator.rapid_xy(startPointX / cfactor, startPointY / cfactor);
+    estimator.rapid_z(zprobe_in);
+    estimator.probe_z(0.0, feedrate_ipm);
+
+    for (unsigned int i = 0; i < numXPoints; i++) {
+        int j_start;
+        int j_end;
+        int j_direction;
+        if (i % 2 == 0) {
+            j_start = 0;
+            j_end = numYPoints;
+            j_direction = 1;
+        } else {
+            j_start = numYPoints - 1;
+            j_end = -1;
+            j_direction = -1;
+        }
+        if (i == 0) {
+            j_start = 1; // First probe at (0, 0) was done above.
+        }
+        for (int j = j_start; j != j_end; j += j_direction) {
+            estimator.rapid_z(zprobe_in);
+            estimator.rapid_xy((i * XProbeDist + startPointX) / cfactor,
+                               (j * YProbeDist + startPointY) / cfactor);
+            estimator.probe_z(0.0, feedrate_ipm);
+        }
+    }
+
+    estimator.rapid_z(zsafe_in);
 }
 
 void autoleveller::footerNoIf(std::ofstream &of) {

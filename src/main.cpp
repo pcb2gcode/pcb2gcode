@@ -20,8 +20,10 @@
  * along with pcb2gcode.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <filesystem>
 #include <iostream>
 #include <fstream>
+#include <map>
 #include <memory>
 
 #include <vector>
@@ -40,6 +42,7 @@ using std::string;
 
 #include "pcb2gcode_version.hpp"
 #include "gerberimporter.hpp"
+#include "motion_estimator.hpp"
 #include "ngc_exporter.hpp"
 #include "board.hpp"
 #include "drill.hpp"
@@ -197,6 +200,8 @@ void do_pcb2gcode(int argc, const char* argv[]) {
         driller->explicit_tolerance = explicit_tolerance;
         driller->spinup_time = vm["spinup-time"].as<Time>().asMillisecond(1);
         driller->spindown_time = spindown_time;
+        driller->g0_vertical_speed = vm["g0-vertical-speed"].as<Velocity>().asInchPerMinute(unit);
+        driller->g0_horizontal_speed = vm["g0-horizontal-speed"].as<Velocity>().asInchPerMinute(unit);
         driller->zchange = vm["zchange"].as<Length>().asInch(unit);
     }
 
@@ -343,6 +348,8 @@ void do_pcb2gcode(int argc, const char* argv[]) {
     //---------------------------------------------------------------------------
     //load and process the drill file
 
+    std::map<std::string, MotionStats> all_stats;
+
     cout << "Importing drill... " << flush;
 
     if (vm.count("drill") > 0) {
@@ -400,14 +407,22 @@ void do_pcb2gcode(int argc, const char* argv[]) {
             } else {
               milldrill.zwork = vm["zdrill"].as<Length>().asInch(unit);
             }
-            ep.export_ngc(outputdir, milldrill_filename, milldrill,
-                          vm["nom6"].as<bool>(),
-                          vm["zchange-absolute"].as<bool>());
-            ep.export_ngc(outputdir, drill_filename,
-                          *driller, vm["onedrill"].as<bool>(), 
-                          vm["nog81"].as<bool>(),
-                          vm["nom6"].as<bool>(),
-                          vm["zchange-absolute"].as<bool>());
+            const auto milldrill_stats = ep.export_ngc(
+                outputdir, milldrill_filename, milldrill,
+                vm["nom6"].as<bool>(),
+                vm["zchange-absolute"].as<bool>());
+            if (milldrill_stats && milldrill_filename) {
+              all_stats[*milldrill_filename] = *milldrill_stats;
+            }
+            const auto drill_stats = ep.export_ngc(
+                outputdir, drill_filename,
+                *driller, vm["onedrill"].as<bool>(),
+                vm["nog81"].as<bool>(),
+                vm["nom6"].as<bool>(),
+                vm["zchange-absolute"].as<bool>());
+            if (drill_stats && drill_filename) {
+              all_stats[*drill_filename] = *drill_stats;
+            }
 
             cout << "DONE. The board should be drilled from the " << ( workSide(vm, "drill") ? "FRONT" : "BACK" ) << " side.\n";
 
@@ -430,7 +445,18 @@ void do_pcb2gcode(int argc, const char* argv[]) {
         exporter->set_postamble(postamble);
       }
 
-      exporter->export_all(vm);
+      for (const auto& entry : exporter->export_all(vm)) {
+        all_stats[entry.first] = entry.second;
+      }
+
+      if (vm.count("stats-output")) {
+        const string stats_output = vm["stats-output"].as<string>();
+        const string resolved_stats_path =
+            std::filesystem::path(stats_output).is_absolute()
+                ? stats_output
+                : build_filename(outputdir, stats_output);
+        write_stats_report_json(resolved_stats_path, all_stats);
+      }
     }
 
     if (vm.count("manifest")) {

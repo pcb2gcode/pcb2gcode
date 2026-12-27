@@ -53,6 +53,9 @@ public:
     // only the probe calls for the other softwares)
     void header( std::ofstream &of );
 
+    // Replay the probing motions into estimator (assuming a flat board at Z=0).
+    void estimate_probing( MotionEstimator &estimator ) const;
+
     // autoleveller doesn't just interpolate a point, it also checks that the distance between the
     // previous point and the new point is not too high. If the distance is too high, it creates the
     // required number of points between the previous and the current point and it interpolates them too.
@@ -101,6 +104,9 @@ public:
     const std::string setZZeroCustom;
     const double XProbeDistRequired;
     const double YProbeDistRequired;
+    const double zprobe_in;
+    const double zsafe_in;
+    const double feedrate_ipm;
     const std::string zprobe;
     const std::string zsafe;
     const std::string zfail;

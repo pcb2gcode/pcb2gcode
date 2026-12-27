@@ -1,0 +1,33 @@
+{
+  "files": {
+    "test-Edge.Cuts-front-1.2mm.nc": {
+      "cut_distance_mm": 163.7,
+      "cut_s": 392.89,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 12.5,
+      "plunge_s": 60.0,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 42.1,
+      "rapid_s": 1.97,
+      "retracts": 13,
+      "tool_changes": 1,
+      "total_s": 457.86
+    },
+    "test-F.Cu-front-0.3mm.nc": {
+      "cut_distance_mm": 174.72,
+      "cut_s": 104.83,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 3.25,
+      "plunge_s": 7.8,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 40.18,
+      "rapid_s": 1.68,
+      "retracts": 5,
+      "tool_changes": 1,
+      "total_s": 117.31
+    }
+  },
+  "total_s": 575.17
+}

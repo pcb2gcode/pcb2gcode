@@ -1,0 +1,33 @@
+{
+  "files": {
+    "front.ngc": {
+      "cut_distance_mm": 40.32,
+      "cut_s": 8.06,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 1.26,
+      "plunge_s": 0.5,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 84.99,
+      "rapid_s": 3.29,
+      "retracts": 1,
+      "tool_changes": 1,
+      "total_s": 14.86
+    },
+    "outline.ngc": {
+      "cut_distance_mm": 190.09,
+      "cut_s": 45.62,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 34.16,
+      "plunge_s": 16.4,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 115.36,
+      "rapid_s": 4.83,
+      "retracts": 17,
+      "tool_changes": 1,
+      "total_s": 69.85
+    }
+  },
+  "total_s": 84.71
+}

@@ -1,0 +1,19 @@
+{
+  "files": {
+    "back.ngc": {
+      "cut_distance_mm": 11044.58,
+      "cut_s": 4348.26,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 31.29,
+      "plunge_s": 24.64,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 630.73,
+      "rapid_s": 15.98,
+      "retracts": 14,
+      "tool_changes": 1,
+      "total_s": 4391.88
+    }
+  },
+  "total_s": 4391.88
+}

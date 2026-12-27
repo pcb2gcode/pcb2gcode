@@ -102,6 +102,42 @@ void Tiling::tileSequence( std::ofstream &of )
         of << ( format( setX0[tileInfo.software] ) % ( -tileInfo.boardWidth * cfactor * ( tileInfo.tileX - 1 ) ) ) << "\n";
 }
 
+void Tiling::replay_tile_sequence( MotionEstimator &estimator, const std::vector<MotionOp> &body ) const
+{
+    auto shift_x = [&]( double dx ) {
+        if ( tileInfo.software == Software::LINUXCNC ) {
+            estimator.shift_work_offset( dx, 0.0, 0.0 );
+        } else {
+            estimator.rapid_x( dx );
+            estimator.set_work_coordinate( 0.0, boost::none, boost::none );
+        }
+    };
+    auto shift_y = [&]( double dy ) {
+        if ( tileInfo.software == Software::LINUXCNC ) {
+            estimator.shift_work_offset( 0.0, dy, 0.0 );
+        } else {
+            estimator.rapid_y( dy );
+            estimator.set_work_coordinate( boost::none, 0.0, boost::none );
+        }
+    };
+
+    for ( unsigned int i = 0; i < tileInfo.tileY; i++ ) {
+        estimator.replay( body );
+        for ( unsigned int j = 0; j < tileInfo.tileX - 1; j++ ) {
+            shift_x( i % 2 == 0 ? tileInfo.boardWidth : -tileInfo.boardWidth );
+            estimator.replay( body );
+        }
+        if ( i < tileInfo.tileY - 1 ) {
+            shift_y( tileInfo.boardHeight );
+        }
+    }
+
+    shift_y( -tileInfo.boardHeight * ( tileInfo.tileY - 1 ) );
+    if ( tileInfo.tileY % 2 ) {
+        shift_x( -tileInfo.boardWidth * ( tileInfo.tileX - 1 ) );
+    }
+}
+
 Tiling::TileInfo Tiling::generateTileInfo( const boost::program_options::variables_map& options,
                                            double boardHeight, double boardWidth )
 {
