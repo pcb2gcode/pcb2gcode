@@ -1,0 +1,19 @@
+{
+  "files": {
+    "front.ngc": {
+      "cut_distance_mm": 62.1,
+      "cut_s": 37.26,
+      "dwell_s": 3.0,
+      "plunge_distance_mm": 0.3,
+      "plunge_s": 0.02,
+      "probe_distance_mm": 0.0,
+      "probe_s": 0.0,
+      "rapid_distance_mm": 35.9,
+      "rapid_s": 36.24,
+      "retracts": 1,
+      "tool_changes": 1,
+      "total_s": 76.52
+    }
+  },
+  "total_s": 76.52
+}
