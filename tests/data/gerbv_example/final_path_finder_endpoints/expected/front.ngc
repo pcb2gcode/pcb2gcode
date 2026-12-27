@@ -160,19 +160,6 @@ G04 P1.00000 (Wait for spindle to get up to speed)
 G04 P0 ( dwell for no time -- G64 should not smooth over this point )
 G00 Z0.40000 ( retract )
 
-G00 X-0.06777 Y2.22649 ( rapid move to begin. )
-G01 F100.00000
-( Mill infeed pass 1/1 )
-G01 Z-0.10000
-G04 P0 ( dwell for no time -- G64 should not smooth over this point )
-G01 F100.00000
-G01 X-0.06777 Y2.22649
-G01 X-0.03213 Y2.20528
-G01 X0.00871 Y2.20035
-G01 X8.02112 Y2.90233
-G04 P0 ( dwell for no time -- G64 should not smooth over this point )
-G00 Z0.40000 ( retract )
-
 G00 X8.02107 Y1.09766 ( rapid move to begin. )
 G01 F100.00000
 ( Mill infeed pass 1/1 )
@@ -183,6 +170,10 @@ G01 X8.02107 Y1.09766
 G01 X0.00871 Y1.79962
 G01 X-0.03213 Y1.79469
 G01 X-0.06777 Y1.77350
+G01 X-0.06777 Y2.22649
+G01 X-0.03213 Y2.20528
+G01 X0.00871 Y2.20035
+G01 X8.02112 Y2.90233
 
 G04 P0 ( dwell for no time -- G64 should not smooth over this point )
 G00 Z10.000000 ( retract )

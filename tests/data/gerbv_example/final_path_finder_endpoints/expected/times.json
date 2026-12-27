@@ -1,19 +1,19 @@
 {
   "files": {
     "front.ngc": {
-      "cut_distance_mm": 49.91,
-      "cut_s": 29.95,
+      "cut_distance_mm": 50.37,
+      "cut_s": 30.22,
       "dwell_s": 5.0,
-      "plunge_distance_mm": 1.5,
-      "plunge_s": 0.9,
+      "plunge_distance_mm": 1.0,
+      "plunge_s": 0.6,
       "probe_distance_mm": 0.0,
       "probe_s": 0.0,
-      "rapid_distance_mm": 55.85,
-      "rapid_s": 2.49,
-      "retracts": 3,
+      "rapid_distance_mm": 60.48,
+      "rapid_s": 2.59,
+      "retracts": 2,
       "tool_changes": 2,
-      "total_s": 38.34
+      "total_s": 38.41
     }
   },
-  "total_s": 38.34
+  "total_s": 38.41
 }
